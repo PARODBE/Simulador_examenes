@@ -1,0 +1,161 @@
+﻿import vm from 'node:vm';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const ids=new Map();
+class El{
+ style={}; children=[]; options=[]; selectedOptions=[]; value='all'; classList={add(){},toggle(){}};
+ append(...nodes){this.children.push(...nodes)} replaceChildren(){this.children=[]}
+ addEventListener(){} setAttribute(){} focus(){}
+}
+const el=id=>{if(!ids.has(id))ids.set(id,new El());return ids.get(id)};
+const data=Array.from({length:50},(_,i)=>({q:'Pregunta '+i,o:[{t:'Correcta',ok:true},{t:'Incorrecta',ok:false}]}));
+const persisted=new Map();const ctx=vm.createContext({confirm:()=>true,document:{getElementById:el,createElement:()=>new El()},localStorage:{getItem:k=>persisted.get(k)??(k==='simulador-pdf-v1'?JSON.stringify(data):null),setItem:(k,v)=>persisted.set(k,v),removeItem:k=>persisted.delete(k)}});
+for(const f of ['quiz.js','app.js'])vm.runInContext(fs.readFileSync('dist/'+f,'utf8'),ctx);
+assert.equal(el('exam').disabled,false);el('exam').onclick();
+function take(good,bad){
+ const seen=[];
+ for(let i=0;i<30;i++){
+  const opts=el('options').children;
+  seen.push([el('question').textContent,...opts.map(x=>x.children[1].textContent)]);
+  opts.find(x=>x.children[1].textContent===(i<good?'Correcta':'Incorrecta')).onclick();
+  assert.equal(el('feedback').hidden,true);el('next').onclick();
+ }
+ assert.equal(new Set(seen.map(x=>x[0])).size,30);
+ assert.equal(el('reviewItems').children.length,30);
+ assert.equal(el('total').textContent,bad);
+ return seen;
+}
+const first=take(24,'7,34 / 10');el('repeatExam').onclick();assert.deepEqual(first,take(30,'10,00 / 10'));
+el('newExam').onclick();assert.notDeepEqual(first,take(0,'0,00 / 10'));
+el('start').onclick();el('options').children[0].onclick();assert.equal(el('feedback').hidden,false);
+console.log('Examen, nota, repetición exacta, nuevo examen y práctica: OK');
+
+
+assert.equal(JSON.parse(persisted.get('simulador-pdf-v1-history')).length,3);
+el('historyItems').children[2].children[0].onclick();
+assert.equal(el('total').textContent,'7,34 / 10');
+assert.equal(JSON.parse(persisted.get('simulador-pdf-v1-history')).length,3);
+el('start').onclick();assert.equal(el('question').textContent,'Pregunta 0');
+assert.equal(el('options').children[0].children[1].textContent,'Correcta');
+el('options').children[0].onclick();el('next').onclick();
+assert.equal(el('question').textContent,'Pregunta 1');el('previous').onclick();
+assert.equal(el('question').textContent,'Pregunta 0');assert.equal(el('feedback').hidden,false);
+const balance=vm.runInContext('Quiz.balanced(Array.from({length:80},(_,i)=>({topic:String(i%4)})),30)',ctx);
+for(let i=0;i<4;i++)assert.ok([7,8].includes(balance.filter(x=>x.topic===String(i)).length));
+console.log('Historial, navegación, orden de estudio y balance: OK');
+
+el('exam').onclick();
+assert.equal(el('next').textContent,'Siguiente sin responder');el('next').onclick();
+for(let i=1;i<30;i++){
+ el('options').children.find(x=>x.children[1].textContent==='Correcta').onclick();el('next').onclick();
+}
+assert.match(el('summary').textContent,/1 en blanco/);
+assert.equal(el('total').textContent,'9,67 / 10');
+assert.match(el('reviewItems').children[0].children[1].textContent,/^En blanco/);
+el('clearHistory').onclick();assert.equal(persisted.has('simulador-pdf-v1-history'),false);
+assert.equal(el('clearHistory').hidden,true);assert.equal(el('exam').disabled,false);
+vm.runInContext("bank[0].topic='3'; bank[1].topic='1'; bank[2].topic='2';",ctx);
+el('start').onclick();assert.equal(el('question').textContent,'Pregunta 0');
+el('options').children[0].onclick();el('next').onclick();assert.equal(el('question').textContent,'Pregunta 1');
+console.log('Preguntas en blanco, borrado del historial y orden por unidad: OK');
+
+vm.runInContext('mistakes.clear();update()',ctx);
+assert.equal(el('studyMistakes').disabled,true);
+el('start').onclick();const reviewTarget=el('question').textContent;
+el('options').children.find(x=>x.children[1].textContent==='Incorrecta').onclick();
+el('back').onclick();assert.equal(el('studyMistakes').textContent,'Repasar fallos (1)');
+el('studyMistakes').onclick();assert.equal(el('question').textContent,reviewTarget);
+el('options').children.find(x=>x.children[1].textContent==='Correcta').onclick();
+el('back').onclick();assert.equal(el('studyMistakes').textContent,'Repasar fallos (1)');
+assert.equal(JSON.parse(persisted.get('simulador-pdf-v1-mistakes')).length,1);
+el('studyMistakes').onclick();assert.equal(el('question').textContent,reviewTarget);
+el('options').children.find(x=>x.children[1].textContent==='Incorrecta').onclick();
+el('back').onclick();assert.equal(el('studyMistakes').textContent,'Repasar fallos (1)');
+console.log('Repaso desde el banco y acumulación sin duplicados: OK');
+
+el('start').onclick();el('options').children[0].onclick();el('next').onclick();
+const studyQuestion=el('question').textContent;el('back').onclick();
+el('exam').onclick();el('next').onclick();
+const examQuestion=el('question').textContent;
+const examOptions=el('options').children.map(x=>x.children[1].textContent);
+el('options').children.find(x=>x.children[1].textContent==='Correcta').onclick();
+const reboot=vm.createContext({confirm:()=>true,document:{getElementById:el,createElement:()=>new El()},localStorage:{getItem:k=>persisted.get(k)??(k==='simulador-pdf-v1'?JSON.stringify(data):null),setItem:(k,v)=>persisted.set(k,v),removeItem:k=>persisted.delete(k)}});
+for(const f of ['quiz.js','app.js'])vm.runInContext(fs.readFileSync('dist/'+f,'utf8'),reboot);
+el('resumePractice').onclick();assert.equal(el('question').textContent,studyQuestion);
+el('back').onclick();el('resumeExam').onclick();
+assert.equal(el('question').textContent,examQuestion);
+assert.deepEqual(el('options').children.map(x=>x.children[1].textContent),examOptions);
+assert.equal(el('options').children.some(x=>x.style.outline),true);
+assert.equal(el('feedback').hidden,true);
+el('next').onclick();
+for(let i=2;i<30;i++)el('next').onclick();
+assert.match(el('summary').textContent,/1 aciertos.*29 en blanco/);
+assert.equal(el('resumeExam').hidden,true);
+assert.equal(el('resumePractice').hidden,false);
+console.log('Reanudación de estudio y examen tras recargar, con orden y respuestas: OK');
+
+
+el('exam').onclick();
+const choose=t=>el('options').children.find(x=>x.children[1].textContent===t).onclick();
+choose('Incorrecta');el('next').onclick();el('previous').onclick();choose('Correcta');
+assert.equal(el('feedback').hidden,true);
+el('blank').onclick();assert.equal(el('next').textContent,'Siguiente sin responder');
+choose('Correcta');el('next').onclick();
+for(let i=1;i<30;i++)el('next').onclick();
+assert.match(el('summary').textContent,/1 aciertos.*0 fallos.*29 en blanco/);
+el('back').onclick();el('clearProgress').onclick();
+for(const suffix of ['history','mistakes','progress'])assert.equal(persisted.has('simulador-pdf-v1-'+suffix),false);
+assert.equal(el('resumePractice').hidden,true);assert.equal(el('exam').disabled,false);
+console.log('Cambios de respuesta, volver atrás, dejar en blanco y borrar todo el progreso: OK');
+
+el('start').onclick();const skippedQuestion=el('question').textContent;
+assert.equal(el('next').textContent,'Siguiente sin responder');el('next').onclick();
+assert.notEqual(el('question').textContent,skippedQuestion);el('previous').onclick();
+assert.equal(el('question').textContent,skippedQuestion);assert.equal(el('feedback').hidden,true);
+el('next').onclick();
+for(let i=1;i<50;i++)el('next').onclick();
+assert.match(el('total').textContent,/50 en blanco/);
+console.log('Saltar y volver en el estudio sin registrar fallos: OK');
+
+
+const {readPdf}=await import('./dist/reader.mjs');
+const example=ctx.Quiz.parse(await readPdf(fs.readFileSync('dist/Examen_tipo_Ciencia_de_Datos.pdf')));
+assert.equal(example.skipped,0);assert.equal(example.questions.length,14);
+assert.equal(example.questions.filter(q=>q.kind==='written').length,3);
+assert.equal(example.questions.filter(q=>q.kind==='multi').length,2);
+assert.equal(example.questions.filter(q=>q.o.length===2).length,3);
+assert.equal(example.questions[6].o[3].t,'La tasa de falsos positivos');
+vm.runInContext('delete saved.practice;delete saved.exam',reboot);
+reboot.example=example.questions;
+vm.runInContext('bank=example;update()',reboot);
+el('examTestCount').value='2';el('examWrittenCount').value='2';
+el('exam').onclick();let writtenCount=0,testCount=0;
+for(let i=0;i<4;i++){
+ const opts=el('options').children;
+ if(opts[0].placeholder){writtenCount++;opts[0].value='Respuesta libre';opts[0].oninput();assert.equal(el('feedback').hidden,true)}
+ else {testCount++;if(opts[0].textContent==='Selecciona todas las opciones correctas.'){for(const b of opts.slice(1,3))b.onclick()}else opts[0].onclick()}
+ el('next').onclick();
+}
+assert.deepEqual([testCount,writtenCount],[2,2]);
+assert.equal(el('reviewItems').children.filter(li=>li.children[1].textContent.includes('Respuesta modelo')).length,2);
+vm.runInContext("begin([example[5],example[2]])",reboot);
+const area=el('options').children[0];area.value='Mi explicación';area.oninput();
+el('options').children[1].onclick();assert.match(el('feedback').textContent,/Respuesta modelo/);
+el('next').onclick();
+const multi=el('options').children;multi[1].onclick();multi[3].onclick();multi.at(-1).onclick();
+assert.match(el('feedback').textContent,/Correcto/);
+console.log('Ejemplo PDF y examen mixto con desarrollo, respuesta múltiple y V/F: OK');
+
+vm.runInContext('bank=example;update()',reboot);
+assert.equal(Number(el('examWrittenCount').value),3);
+el('examWrittenCount').value='0';vm.runInContext('updateExamHint()',reboot);
+assert.equal(el('exam').disabled,true);
+el('examWrittenCount').value='1';vm.runInContext('updateExamHint()',reboot);
+assert.equal(el('exam').disabled,false);
+vm.runInContext("bank=example.filter(q=>q.kind==='written');update()",reboot);
+assert.equal(Number(el('examTestCount').value),0);
+assert.equal(el('exam').disabled,false);
+vm.runInContext("bank=example.filter(q=>q.kind!=='written');update()",reboot);
+assert.equal(Number(el('examWrittenCount').value),0);
+assert.equal(el('exam').disabled,false);
+console.log('Banco mixto exige ambos tipos; bancos de un solo tipo admitidos: OK');

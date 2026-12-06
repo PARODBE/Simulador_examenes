@@ -1,0 +1,126 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 3 /Kids [5 0 R 7 0 R 9 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 2683 >>
+stream
+0.08 0.17 0.29 rg
+BT /F2 25 Tf 1 0 0 1 47 760 Tm (Ciencia de Datos | Tipo test) Tj ET
+BT /F1 12 Tf 1 0 0 1 47 731 Tm (Plantilla de importación | 11 preguntas) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 696 Tm (Exporta un PDF con texto seleccionable y numeración continua.) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 681 Tm (Escribe cada opción en su propia línea. Usa [Múltiple] o [V/F] cuando corresponda.) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 666 Tm (En Soluciones, repite el número y la etiqueta. Separa por comas las letras correctas.) Tj ET
+BT /F2 13 Tf 1 0 0 1 47 641 Tm (Tema 1 - Fundamentos y evaluación) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 624 Tm (1. ¿Qué conjunto se utiliza para estimar el rendimiento final de un modelo?) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 609 Tm (A\) El de entrenamiento) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 594 Tm (B\) El de prueba) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 579 Tm (C\) El de validación usado para ajustar el modelo) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 564 Tm (D\) El que tenga más filas) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 543 Tm (2. ¿Qué estadístico suele ser más robusto frente a valores extremos?) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 528 Tm (A\) Media) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 513 Tm (B\) Varianza) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 498 Tm (C\) Mediana) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 483 Tm (D\) Rango) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 462 Tm (3. [Múltiple] ¿Qué dos acciones ayudan a prevenir la fuga de datos?) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 447 Tm (A\) Separar entrenamiento y prueba antes de ajustar transformaciones) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 432 Tm (B\) Ajustar el escalador con todos los datos) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 417 Tm (C\) Ajustar la imputación solo con el conjunto de entrenamiento) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 402 Tm (D\) Elegir variables mirando los resultados del conjunto de prueba) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 381 Tm (4. [V/F] Correlación entre dos variables no implica, por sí sola, causalidad.) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 360 Tm (5. ¿Qué método es de aprendizaje no supervisado?) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 345 Tm (A\) Regresión lineal) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 330 Tm (B\) Regresión logística) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 315 Tm (C\) Árbol de decisión supervisado) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 300 Tm (D\) K-means) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 279 Tm (6. ¿Qué mide el recall de la clase positiva?) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 264 Tm (A\) La proporción de positivos reales que se detectan) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 249 Tm (B\) La proporción de predicciones positivas que son correctas) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 234 Tm (C\) La proporción de predicciones totales correctas) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 219 Tm (D\) La tasa de falsos positivos) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 1823 >>
+stream
+0.08 0.17 0.29 rg
+BT /F2 25 Tf 1 0 0 1 47 760 Tm (Examen tipo test de Ciencia de Datos) Tj ET
+BT /F1 12 Tf 1 0 0 1 47 731 Tm (Página 2) Tj ET
+BT /F2 13 Tf 1 0 0 1 47 696 Tm (Tema 2 - Visualización y modelos) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 679 Tm (7. [Múltiple] ¿Qué dos visualizaciones pueden mostrar la distribución de una variable) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 664 Tm (numérica?) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 649 Tm (A\) Un mapa de carreteras) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 634 Tm (B\) Un histograma) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 619 Tm (C\) Un diagrama de caja) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 604 Tm (D\) Un diagrama de red) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 583 Tm (8. [V/F] Si solo el 1 % de los casos es positivo, un modelo que siempre predice) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 568 Tm (negativo puede acertar el 99 % de los casos.) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 547 Tm (9. ¿Cómo conviene separar datos para evaluar una predicción de ventas futuras?) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 532 Tm (A\) Mezclando al azar todos los meses) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 517 Tm (B\) Usando meses futuros para entrenar) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 502 Tm (C\) Entrenando con meses anteriores y probando con meses posteriores) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 487 Tm (D\) Usando exactamente los mismos meses para entrenar y probar) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 466 Tm (10. ¿Cuál es un ejemplo de variable categórica nominal?) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 451 Tm (A\) Edad) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 436 Tm (B\) Temperatura) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 421 Tm (C\) Número de visitas) Tj ET
+BT /F1 11 Tf 1 0 0 1 57 406 Tm (D\) País de residencia) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 385 Tm (11. [V/F] Es correcto ajustar el preprocesamiento con el conjunto de prueba antes de) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 370 Tm (evaluar el modelo.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 691 >>
+stream
+0.08 0.17 0.29 rg
+BT /F2 25 Tf 1 0 0 1 47 760 Tm (Soluciones) Tj ET
+BT /F1 12 Tf 1 0 0 1 47 731 Tm (Clave de respuestas de tipo test) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 696 Tm (1. B) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 674 Tm (2. C) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 652 Tm (3. [Múltiple] A, C) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 630 Tm (4. [V/F] Verdadero) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 608 Tm (5. D) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 586 Tm (6. A) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 564 Tm (7. [Múltiple] B, C) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 542 Tm (8. [V/F] Verdadero) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 520 Tm (9. C) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 498 Tm (10. D) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 476 Tm (11. [V/F] Falso) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000326 00000 n 
+0000000462 00000 n 
+0000003197 00000 n 
+0000003333 00000 n 
+0000005208 00000 n 
+0000005345 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+6088
+%%EOF

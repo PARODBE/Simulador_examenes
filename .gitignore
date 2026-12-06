@@ -1,0 +1,7 @@
+.npm-cache/
+check/
+package/
+*.tgz
+*.tar.gz
+outputs/
+.openai/

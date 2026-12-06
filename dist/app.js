@@ -1,0 +1,302 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const {parse,signature,shuffled,options,examGrade,balanced}=Quiz;
+const key='simulador-pdf-v1';
+let bank=[], round=[], wrong=[], at=0, hits=0, answered=false, busy=false, mode="practice", examSet=[], marks=[], history=[], showingHistory=false;
+try{const data=JSON.parse(localStorage.getItem(key));if(Array.isArray(data))bank=data}catch{}
+const historyKey=key+'-history', mistakeKey=key+'-mistakes', progressKey=key+'-progress';
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(progressKey))||{}}catch{}
+function persistProgress(){
+ try{localStorage.setItem(progressKey,JSON.stringify(saved))}catch{$('storage').hidden=false}
+}
+function saveProgress(){
+ if(!round.length||at>=round.length||showingHistory)return;
+ saved[mode]={round,at,choices:round.map((q,i)=>marks[i]?.kind ? marks[i] : marks[i] ? q.displayed.indexOf(marks[i]) : marks[i]===null?-2:-1)};
+ persistProgress();syncResume();
+}
+function syncResume(){
+ $('resumeRow').hidden=!saved.practice&&!saved.exam;
+ for(const [type,id,label] of [['practice','resumePractice','Retomar estudio'],['exam','resumeExam','Retomar examen']]){
+  const entry=saved[type];$(id).hidden=!entry;$(id).disabled=busy;
+  if(entry)$(id).textContent=label+' · '+(entry.at+1)+' de '+entry.round.length;
+ }
+}
+function resume(type){
+ const entry=saved[type];if(!entry||busy)return;
+ mode=type;showingHistory=false;round=entry.round;at=entry.at;
+ marks=entry.choices.map((choice,i)=>choice&&typeof choice==='object'?choice:choice>=0?round[i].displayed[choice]:choice===-2?null:undefined);
+ hits=marks.filter(op=>op?.ok).length;
+ wrong=round.filter((q,i)=>q.kind!=='written'&&marks[i]&&!marks[i].ok);
+ if(mode==='exam')examSet=round;
+ screen('test');showQuestion();
+}
+let mistakes=new Set();
+try{const data=JSON.parse(localStorage.getItem(mistakeKey));if(Array.isArray(data))mistakes=new Set(data)}catch{}
+function remember(items){
+ for(const [q,op] of items){
+  if(!op||op.ok||q.kind==='written')continue;
+  const id=signature(q);
+  mistakes.add(id);
+ }
+ try{localStorage.setItem(mistakeKey,JSON.stringify([...mistakes]))}catch{$('storage').hidden=false}
+}
+function orderedBank(){return [...bank]}
+function pendingMistakes(){return orderedBank().filter(q=>mistakes.has(signature(q)))}
+try{const data=JSON.parse(localStorage.getItem(historyKey));if(Array.isArray(data))history=data}catch{}
+try{
+ if(history.length&&localStorage.getItem(mistakeKey+"-cumulative")===null){
+  remember(history.flatMap(entry=>entry.round.map((q,i)=>[q,entry.marks[i]])));
+  localStorage.setItem(mistakeKey+"-cumulative","1");
+ }
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(bank));$('storage').hidden=true}catch{$('storage').hidden=false}}
+function update(){syncExam();syncResume();const n=bank.length;$('status').textContent=busy?'Leyendo PDFs…':n?n+' '+(n===1?'pregunta disponible.':'preguntas disponibles.'):'Aún no has añadido preguntas.';$('start').disabled=!n||busy;$('clear').hidden=!n;$('clear').disabled=busy;$('pick').disabled=busy;for(const x of $('length').options)x.disabled=x.value!=='all'&&Number(x.value)>n;if($('length').selectedOptions[0]?.disabled)$('length').value='all'}
+function syncExam(){
+ const {tests,written}=examPools();
+ const mixed=tests.length>0&&written.length>0;
+ const initialWritten=written.length?(mixed?Math.min(5,written.length):Math.min(30,written.length)):0;
+ const initialTest=Math.min(tests.length,30-initialWritten);
+ for(const [id,max,initial] of [['examTestCount',tests.length,initialTest],['examWrittenCount',written.length,initialWritten]]){
+  const input=$(id);input.min=max?1:0;input.max=max;input.disabled=busy||!max;
+  if(!input.dataset?.edited)input.value=String(initial);
+  else if(Number(input.value)>max)input.value=String(max);
+  else if(max&&Number(input.value)<1)input.value='1';
+ }
+ updateExamHint();
+ const n=pendingMistakes().length;
+ $('studyMistakes').disabled=busy||!n;
+ $('studyMistakes').textContent=n?'Repasar fallos ('+n+')':'Repasar fallos';
+}
+function screen(id){for(const x of ['setup','test','end'])$(x).hidden=x!==id}
+function report(s,error){const li=document.createElement('li');li.textContent=s;li.classList.toggle('error',error);$('results').prepend(li);$('details').hidden=false;if(error)$('details').open=true}
+async function ingest(files){
+ if(busy||!files.length)return;
+ busy=true;update();const known=new Map(bank.map(q=>[signature(q),q]));
+ try{
+ const {readPdf}=await import('./reader.mjs');
+ for(const f of files){
+  try{
+   if(!/\.pdf$/i.test(f.name))throw new Error('selecciona un archivo PDF.');
+   const raw=await readPdf(await f.arrayBuffer());
+   const {questions,skipped}=parse(raw);let added=0;
+   for(const q of questions){
+    q.source=f.name;
+    q.topic=q.topic||f.name.match(/(?:^|[_ -])(?:UD|Tema[_ -]?)(\d+)(?!\d)/i)?.[1]||'';
+    const k=signature(q), existing=known.get(k);
+    if(!existing){known.set(k,q);bank.push(q);added++}
+    else if(!existing.source||(!existing.topic&&q.topic)){existing.topic=q.topic;existing.source=q.source}
+   }
+   if(!questions.length)report(f.name+' · No se encontraron preguntas con respuesta. Comprueba que el PDF tiene texto seleccionable y un solucionario.',true);
+   else report(f.name+' · '+added+' nuevas'+(questions.length>added?' · '+(questions.length-added)+' duplicadas':'')+(skipped?' · '+skipped+' sin respuesta identificada':''),Boolean(skipped));
+  }catch(e){report(f.name+' · '+(e.name==='PasswordException'?'El archivo está protegido con contraseña.':'No se pudo leer el archivo.'),true)}
+ }
+ save();
+ }catch{report('No se pudo iniciar el lector de PDF. Si abriste el HTML directamente, usa el enlace del simulador o el lanzador local.',true)}
+ finally{busy=false;update()}
+}
+function begin(pool,count=pool.length){
+ if(saved.practice&&!confirm('Hay una sesión de estudio pendiente. ¿Quieres sustituirla por una nueva?'))return;
+ mode='practice';showingHistory=false;round=pool.slice(0,count).map(item=>({...item,displayed:item.o}));
+ if(!round.length)return;wrong=[];marks=[];at=hits=0;screen('test');showQuestion();
+}
+function full(){begin(orderedBank(),$('length').value==='all'?bank.length:Number($('length').value))}
+function examPools(){return {tests:bank.filter(q=>q.kind!=='written'),written:bank.filter(q=>q.kind==='written')}}
+function updateExamHint(){
+ const {tests,written}=examPools(), counts=examCounts();
+ $('examHint').textContent=tests.length+' de tipo test y '+written.length+' de desarrollo disponibles. '+(!counts&&bank.length?'Elige al menos una pregunta de cada tipo disponible, sin superar el banco.':tests.length&&written.length?'Se incluye al menos una de cada tipo. La nota automática solo cuenta las de tipo test.':written.length?'Corrige el desarrollo comparándolo con las respuestas modelo.':tests.length?'La nota se calcula al entregar.':'Añade un PDF para preparar un examen.');
+ $('exam').disabled=busy||!counts;
+}
+function examCounts(){
+ const {tests,written}=examPools(), t=Number($('examTestCount').value), w=Number($('examWrittenCount').value);
+ return Number.isInteger(t)&&Number.isInteger(w)&&t>=(tests.length?1:0)&&w>=(written.length?1:0)&&t<=tests.length&&w<=written.length&&t+w>0?[t,w]:null;
+}
+function startExam(repeat){
+ if(saved.exam&&!confirm('Hay un examen pendiente. ¿Quieres sustituirlo?'))return;
+ if(!repeat){
+  const counts=examCounts();if(!counts){update();return}
+  const {tests,written}=examPools();
+  examSet=shuffled([...balanced(tests,counts[0]),...balanced(written,counts[1])]).map(item=>({...item,displayed:options(item.o)}));
+ }
+ if(!examSet.length)return;
+ mode='exam';showingHistory=false;round=examSet;marks=[];wrong=[];at=hits=0;screen('test');showQuestion();
+}
+function renderHistory(){
+ $('clearHistory').hidden=!history.length;
+ $('historyItems').replaceChildren();
+ if(!history.length){const li=document.createElement('li');li.textContent='Todavía no hay exámenes terminados.';$('historyItems').append(li);return}
+ for(const entry of history){
+  const li=document.createElement('li'), b=document.createElement('button');
+  b.textContent=new Date(entry.date).toLocaleString('es-ES')+' · '+formatGrade(entry.hits,entry.misses,scored(entry.round));
+  b.onclick=()=>{
+   showingHistory=true;mode='exam';round=examSet=entry.round;marks=entry.marks;hits=entry.hits;wrong=round.filter((q,i)=>q.kind!=='written'&&marks[i]&&!marks[i].ok);finish();
+  };
+  li.append(b);$('historyItems').append(li);
+ }
+}
+function scored(items){return items.filter(q=>q.kind!=='written').length}
+function formatGrade(h,m,n){return n?examGrade(h,m,n).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' / 10':'Sin nota automática'}
+function finish(){
+ if(!showingHistory){delete saved[mode];persistProgress();syncResume()}
+ screen('end');const exam=mode==='exam';
+ $('again').hidden=$('retry').hidden=exam;$('review').hidden=$('repeatExam').hidden=$('newExam').hidden=!exam;
+ $('review').open=false;$('reviewItems').replaceChildren();
+ $('retry').disabled=!wrong.length;
+ if(exam){
+
+  $('total').textContent=formatGrade(hits,wrong.length,scored(round));
+  $('summary').textContent=hits+' aciertos · '+wrong.length+' fallos · '+(scored(round)-hits-wrong.length)+' en blanco. Cada fallo resta 0,33 puntos antes de convertir la puntuación a una nota sobre 10. Las preguntas en blanco no restan.'+(scored(round)<round.length?' Desarrollo: '+marks.filter(m=>m?.kind==='written').length+' de '+(round.length-scored(round))+' respondidas. Compara tus respuestas con el modelo en la corrección.':'');
+  if(!showingHistory){
+   remember(round.map((q,i)=>[q,marks[i]]));
+   history.unshift({date:Date.now(),round,marks,hits,misses:wrong.length});
+   try{localStorage.setItem(historyKey,JSON.stringify(history))}catch{$('summary').textContent+=' El navegador no pudo guardar este intento.'}
+   renderHistory();
+  }
+  round.forEach((q,i)=>{
+   const li=document.createElement('li'), correct=q.displayed.filter(x=>x.ok).map(x=>x.t).join(' · '), picked=marks[i];
+   const p=document.createElement('div'), remark=document.createElement('div');
+   p.textContent=q.q;if(q.kind==='written'){remark.className='writtenReview';remark.textContent='Tu respuesta: '+(picked?.t||'En blanco')+'\nRespuesta modelo: '+q.model;li.append(p,remark);$('reviewItems').append(li);return}remark.className=!picked?'muted':picked.ok?'right':'wrong';
+   remark.textContent=!picked?'En blanco. Correcta: '+correct:picked.ok?'Correcto: '+correct:'Incorrecto. Marcaste: '+picked.t+' · Correcta: '+correct;
+   li.append(p,remark);$('reviewItems').append(li);
+  });
+ }else{
+  $('total').textContent=scored(round)?hits+' de '+scored(round)+' correctas · '+Math.round(100*hits/scored(round))+' % · '+(scored(round)-hits-wrong.length)+' en blanco':'Repaso de desarrollo completado';
+  $('summary').textContent='El banco de estudio conserva el orden de importación de los PDFs y de sus preguntas. Las opciones no se barajan.';
+ }
+ $('total').focus();
+}
+function recount(){
+ hits=marks.filter(op=>op?.ok).length;
+ wrong=round.filter((q,i)=>q.kind!=='written'&&marks[i]&&!marks[i].ok);
+}
+function showSpecial(item){
+ const written=item.kind==='written', prior=marks[at], f=$('feedback'), next=$('next'), host=$('options'), model=item.model;
+ $('blank').hidden=true;
+ const setNext=()=>{
+  next.textContent=at+1===round.length?(mode==='exam'?'Entregar examen':'Ver resultado'):'Siguiente pregunta';
+ };
+ if(written){
+  const area=document.createElement('textarea');area.setAttribute('aria-label','Tu respuesta de desarrollo');
+  area.placeholder='Escribe tu respuesta aquí';area.value=prior?.t||'';host.append(area);
+  function reveal(){f.className='muted';f.textContent='Respuesta modelo: '+model;f.hidden=false;setNext()}
+  answered=!!prior;
+  if(mode==='practice'){
+   const button=document.createElement('button');button.textContent='Comprobar con la respuesta modelo';host.append(button);
+   if(prior?.revealed)reveal();
+   area.oninput=()=>{
+    marks[at]=area.value.trim()?{kind:'written',t:area.value,revealed:!f.hidden}:null;
+    answered=!!marks[at];saveProgress();
+   };
+   button.onclick=()=>{reveal();if(marks[at])marks[at].revealed=true;saveProgress()};
+  }else{
+   if(answered)setNext();
+   area.oninput=()=>{
+    marks[at]=area.value.trim()?{kind:'written',t:area.value}:null;
+    answered=!!marks[at];if(answered)setNext();else next.textContent=at+1===round.length?'Entregar sin responder':'Siguiente sin responder';saveProgress();
+   };
+  }
+  return;
+ }
+ const list=item.displayed, selected=new Set(prior?.indices||[]);
+ const tip=document.createElement('p');tip.textContent='Selecciona todas las opciones correctas.';host.append(tip);
+ const buttons=list.map((op,i)=>{
+  const b=document.createElement('button');b.className='option';b.textContent=String.fromCharCode(65+i)+') '+op.t;
+  b.setAttribute('aria-pressed',String(selected.has(i)));host.append(b);
+  b.onclick=()=>{if(selected.has(i))selected.delete(i);else selected.add(i);refresh(true)};return b;
+ });
+ const submit=document.createElement('button');submit.textContent='Comprobar selección';
+ if(mode==='practice')host.append(submit);
+ let checked=Boolean(prior?.checked);
+ function refresh(changed=false){
+  if(changed)checked=false;
+  buttons.forEach((b,i)=>{
+   b.setAttribute('aria-pressed',String(selected.has(i)));
+   b.classList.toggle('right',checked&&list[i].ok);
+   b.classList.toggle('wrong',checked&&selected.has(i)&&!list[i].ok);
+  });
+  const indices=[...selected];
+  const ok=list.every((op,i)=>op.ok===selected.has(i));
+  marks[at]=indices.length?{kind:'multi',indices,t:indices.map(i=>list[i].t).join(' · '),ok,checked}:null;
+  answered=indices.length>0;recount();submit.disabled=!answered;
+  if(answered)setNext();else next.textContent=at+1===round.length?(mode==='exam'?'Entregar sin responder':'Ver resultado sin responder'):'Siguiente sin responder';
+  f.hidden=!checked;
+  if(checked){f.className=ok?'good':'bad';f.textContent=(ok?'¡Correcto! ':'Incorrecto. ')+list.filter(op=>op.ok).map(op=>op.t).join(' · ')}
+  saveProgress();
+ }
+ submit.onclick=()=>{checked=true;refresh();remember([[item,marks[at]]])};
+ refresh();
+}
+function showQuestion(){
+ answered=false;const item=round[at];$('count').textContent='Pregunta '+(at+1)+' de '+round.length;
+ $('score').textContent=mode==='exam'?'Modo examen':hits+' aciertos';$('progress').max=round.length;$('progress').value=at;
+ $('question').textContent=item.q;$('options').replaceChildren();$('feedback').hidden=$('next').hidden=true;
+ $('next').hidden=false;
+ $('next').textContent=at+1===round.length?(mode==='exam'?'Entregar sin responder':'Ver resultado sin responder'):'Siguiente sin responder';
+ const displayed=item.displayed||options(item.o);
+ $('previous').hidden=false;$('previous').disabled=at===0;
+ if(item.kind==='written'||item.kind==='multi'){showSpecial(item);saveProgress();$('question').focus();return}
+ const prior=marks[at];
+ $('blank').hidden=mode!=='exam'||!prior;
+ $('blank').onclick=()=>{marks[at]=null;recount();showQuestion()};
+ function lockExam(selected){
+  $('progress').value=at+1;
+  $('blank').hidden=false;
+  [...$('options').children].forEach((el,j)=>{
+   el.setAttribute('aria-pressed',String(j===selected));
+   el.style.outline=j===selected?'2px solid #1748c6':'';
+  });
+  $('next').textContent=at+1===round.length?'Entregar examen':'Siguiente pregunta';$('next').hidden=false;
+ }
+ function reveal(op, selected){
+  [...$('options').children].forEach((el,j)=>{el.classList.toggle('right',displayed[j].ok);el.classList.toggle('wrong',!displayed[j].ok&&j===selected);el.setAttribute('aria-pressed',String(j===selected))});
+  const correct=displayed.findIndex(x=>x.ok), f=$('feedback');f.className=op.ok?'good':'bad';f.hidden=false;
+  f.textContent=(op.ok?'¡Correcto! ':'Incorrecto. ')+String.fromCharCode(65+correct)+') '+displayed[correct].t;
+  if(item.note){const note=document.createElement('div');note.className='small';note.textContent='Nota del PDF (letras originales). '+item.note;f.append(note)}
+  $('next').textContent=at+1===round.length?'Ver resultado':'Siguiente pregunta';$('next').hidden=false;
+ }
+ displayed.forEach((op,i)=>{
+  const b=document.createElement('button');b.className='option';const letter=document.createElement('span');letter.className='letter';letter.textContent=String.fromCharCode(65+i);
+  const label=document.createElement('span');label.textContent=op.t;b.append(letter,label);$('options').append(b);
+  b.onclick=()=>{
+   answered=true;marks[at]=op;recount();
+
+   if(mode==='exam'){
+    marks[at]=op;lockExam(i);saveProgress();$('next').focus();return;
+   }
+   $('score').textContent=hits+' aciertos';$('progress').value=at+1;
+   marks[at]=op;remember([[item,op]]);saveProgress();reveal(op,i);$('next').focus();
+  };
+ });
+ if(prior){answered=true;if(mode==='exam')lockExam(displayed.indexOf(prior));else reveal(prior,displayed.indexOf(prior));}
+ saveProgress();
+ $('question').focus()
+}
+$('previous').onclick=()=>{if(at>0){at--;showQuestion()}};
+$('next').onclick=()=>{if(!answered)marks[at]=null;else if(mode==='practice'&&round[at].kind==='multi')remember([[round[at],marks[at]]]);if(++at<round.length){showQuestion();return}finish()};
+$('exam').onclick=$('newExam').onclick=()=>startExam(false);
+$('repeatExam').onclick=()=>startExam(true);
+$('start').onclick=$('again').onclick=full;$('retry').onclick=()=>begin(wrong);
+$('resumePractice').onclick=()=>resume('practice');
+$('resumeExam').onclick=()=>resume('exam');
+$('studyMistakes').onclick=()=>begin(pendingMistakes());
+$('back').onclick=()=>{screen('setup');update();$('start').focus()};
+$('leave').onclick=()=>{if(confirm('¿Volver al banco? Podrás retomar la sesión desde donde la dejes.'))$('back').click()};
+$('clear').onclick=()=>{if(confirm('¿Vaciar todas las preguntas guardadas en este navegador?')){bank=[];save();$('results').replaceChildren();$('details').hidden=true;update()}};
+$('clearHistory').onclick=()=>{
+ if(!confirm('¿Vaciar el historial de exámenes? El banco de preguntas se conservará.'))return;
+ try{localStorage.removeItem(historyKey)}catch{alert('No se pudo vaciar el historial guardado.');return}
+ history=[];renderHistory();
+};
+$('clearProgress').onclick=()=>{
+ if(!confirm('¿Borrar todos los exámenes guardados, los fallos y las sesiones pendientes? El banco de preguntas se conservará.'))return;
+ try{for(const k of [historyKey,mistakeKey,progressKey])localStorage.removeItem(k)}
+ catch{alert('No se pudo borrar todo el progreso guardado.');return}
+ history=[];mistakes=new Set();saved={};examSet=[];round=[];marks=[];
+ renderHistory();update();
+};
+$('pick').onclick=()=>$('files').click();
+$('files').onchange=e=>{const files=[...e.target.files];e.target.value='';ingest(files)};
+for(const event of ['dragenter','dragover','dragleave','drop'])$('drop').addEventListener(event,e=>{e.preventDefault();$('drop').classList.toggle('active',event==='dragenter'||event==='dragover');if(event==='drop')ingest([...e.dataTransfer.files])});
+for(const id of ['examTestCount','examWrittenCount'])$(id).oninput=()=>{$(id).dataset.edited='1';updateExamHint()};
+update();
+renderHistory();

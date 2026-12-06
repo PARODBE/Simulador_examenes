@@ -1,0 +1,69 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [5 0 R 7 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 948 >>
+stream
+0.08 0.17 0.29 rg
+BT /F2 25 Tf 1 0 0 1 47 760 Tm (Ciencia de Datos | Desarrollo) Tj ET
+BT /F1 12 Tf 1 0 0 1 47 731 Tm (Plantilla de importación | 3 preguntas) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 696 Tm (Exporta un PDF con texto seleccionable y numera las preguntas.) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 681 Tm (Escribe [Desarrollo] delante de cada enunciado.) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 666 Tm (En Soluciones, repite el número y [Desarrollo] antes de la respuesta modelo.) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 636 Tm (1. [Desarrollo] Explica qué es el sobreajuste y propone dos formas de reducirlo.) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 615 Tm (2. [Desarrollo] En un detector de fraude, explica cuándo priorizarías el recall y qué) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 600 Tm (coste puede tener.) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 579 Tm (3. [Desarrollo] Describe un plan breve para tratar valores ausentes sin contaminar la) Tj ET
+BT /F2 11 Tf 1 0 0 1 47 564 Tm (evaluación.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 1243 >>
+stream
+0.08 0.17 0.29 rg
+BT /F2 25 Tf 1 0 0 1 47 760 Tm (Soluciones) Tj ET
+BT /F1 12 Tf 1 0 0 1 47 731 Tm (Respuestas modelo de desarrollo) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 696 Tm (1. [Desarrollo] El modelo aprende patrones y ruido del entrenamiento que no) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 681 Tm (generalizan. Se puede reducir aplicando regularización y limitando la complejidad del) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 666 Tm (modelo. La validación ayuda a comprobar si las medidas funcionan.) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 637 Tm (2. [Desarrollo] Priorizaría el recall si dejar escapar fraudes resulta especialmente) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 622 Tm (costoso. Detectar más fraudes puede generar más falsas alertas, lo que aumenta la carga) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 607 Tm (de revisión y puede molestar a clientes legítimos.) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 578 Tm (3. [Desarrollo] Primero separaría entrenamiento y prueba. Analizaría los valores) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 563 Tm (ausentes en entrenamiento y elegiría una estrategia, por ejemplo imputar con la) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 548 Tm (mediana. Ajustaría la estrategia solo en entrenamiento y aplicaría esa misma) Tj ET
+BT /F1 11 Tf 1 0 0 1 47 533 Tm (transformación a prueba.) Tj ET
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000456 00000 n 
+0000001455 00000 n 
+0000001591 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R >>
+startxref
+2886
+%%EOF
