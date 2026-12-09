@@ -51,7 +51,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 .score{color:var(--blue)}#test,#end{max-width:52rem;margin:auto}
 .option:not(:disabled):hover{border-color:#77a192}.resume{padding:.75rem;background:#e4efe8;border-radius:.65rem}
 @media(max-width:750px){.hero,.workspace{grid-template-columns:1fr}.hero{gap:1.4rem}.topbar span{display:none}}
-</style></head>
+.exam-source{display:grid;gap:.3rem;max-width:24rem;margin-bottom:.75rem;font-weight:650;font-size:.92rem}.exam-source select{width:100%;min-width:0}</style></head>
 <body><header class="topbar"><div><strong>Simulador de examen</strong><span>Biblioteca y práctica</span></div></header>
 <main>
 <section id="setup" aria-label="Panel del simulador">
@@ -80,6 +80,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <section class="card exam-panel">
 <span class="eyebrow">SIMULACRO</span><h2>Configura tu examen</h2>
 <p class="muted">Las preguntas se mezclan en una sola ronda. La corrección aparece al entregar.</p>
+<label class="exam-source">Preguntas de<select id="examSource"><option value="all">Todo el banco</option></select></label>
 <div class="quantities"><label>Tipo test<input id="examTestCount" type="number" min="0" value="30"></label><label>Desarrollo<input id="examWrittenCount" type="number" min="0" value="0"></label></div>
 <p id="examHint" class="small muted" aria-live="polite"></p>
 <button id="exam" class="primary" disabled>Empezar examen</button>

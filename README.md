@@ -12,6 +12,10 @@ Los PDFs se procesan localmente. El banco y el progreso se guardan en el navegad
 
 Para ejecutar las comprobaciones con los ejemplos incluidos: `node verify.mjs` y `node verify-exam.mjs`.
 
+## Elegir las preguntas del examen
+
+En **Preguntas de**, selecciona **Todo el banco** para mezclar los PDFs importados o elige un PDF concreto para hacer un examen solo con sus preguntas. Las preguntas compartidas aparecen una sola vez en el banco y se pueden usar al seleccionar cualquiera de los PDFs que las contienen.
+
 ## Formato de los PDFs
 
 Puedes importar un PDF **solo de tipo test**, **solo de desarrollo** o **mixto**. El PDF debe tener texto seleccionable. Numera las preguntas de forma continua dentro de cada archivo y añade una sección titulada **Soluciones** al final. Usa los mismos números en el cuestionario y en el solucionario.

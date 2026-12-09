@@ -159,3 +159,18 @@ vm.runInContext("bank=example.filter(q=>q.kind!=='written');update()",reboot);
 assert.equal(Number(el('examWrittenCount').value),0);
 assert.equal(el('exam').disabled,false);
 console.log('Banco mixto exige ambos tipos; bancos de un solo tipo admitidos: OK');
+
+vm.runInContext("bank=example.map((q,i)=>({...q,source:i<5?'primero.pdf':'segundo.pdf',...(i===0?{sources:['primero.pdf','segundo.pdf']}:{})}));update()",reboot);
+assert.equal(el('examSource').children.length,3);
+el('examSource').value='pdf:primero.pdf';el('examSource').onchange();
+assert.equal(Number(el('examTestCount').max),5);
+assert.equal(Number(el('examWrittenCount').max),0);
+el('exam').onclick();
+assert.equal(vm.runInContext("round.every(q=>questionSources(q).includes('primero.pdf'))",reboot),true);
+vm.runInContext('delete saved.exam',reboot);
+el('examSource').value='pdf:segundo.pdf';el('examSource').onchange();
+assert.equal(Number(el('examTestCount').max),7);
+assert.equal(Number(el('examWrittenCount').max),3);
+el('examSource').value='all';el('examSource').onchange();
+assert.equal(Number(el('examTestCount').max),11);
+console.log('Examen por PDF, preguntas compartidas y banco completo: OK');
