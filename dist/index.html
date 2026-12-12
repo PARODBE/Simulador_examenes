@@ -51,7 +51,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 .score{color:var(--blue)}#test,#end{max-width:52rem;margin:auto}
 .option:not(:disabled):hover{border-color:#77a192}.resume{padding:.75rem;background:#e4efe8;border-radius:.65rem}
 @media(max-width:750px){.hero,.workspace{grid-template-columns:1fr}.hero{gap:1.4rem}.topbar span{display:none}}
-.exam-source{display:grid;gap:.3rem;max-width:24rem;margin-bottom:.75rem;font-weight:650;font-size:.92rem}.exam-source select{width:100%;min-width:0}</style></head>
+.exam-source{display:grid;gap:.3rem;max-width:24rem;margin-bottom:.75rem;font-weight:650;font-size:.92rem}.exam-source select{width:100%;min-width:0}.subjects{margin-top:1.2rem;padding:.75rem 1rem;background:var(--paper);border:1px solid var(--line);border-radius:.7rem}.subjects label{font-weight:650}.subjects select{max-width:100%;min-width:0}</style></head>
 <body><header class="topbar"><div><strong>Simulador de examen</strong><span>Biblioteca y práctica</span></div></header>
 <main>
 <section id="setup" aria-label="Panel del simulador">
@@ -60,6 +60,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <h1>Prepárate para<br>tu próximo examen.</h1>
 <p>Importa tus preguntas, repasa a tu ritmo y practica con simulacros que mezclan tipo test y desarrollo.</p>
 </div><div class="hero-status"><span>Banco de preguntas</span><strong id="status" role="status">Aún no has añadido preguntas.</strong></div></div>
+<div class="row subjects"><label for="subject">Asignatura</label><select id="subject"><option value="default">General</option></select><button id="newSubject" type="button">Nueva asignatura</button></div>
 <div class="workspace">
 <section class="card library">
 <span class="eyebrow">MATERIALES</span><h2>Banco de preguntas</h2>
@@ -101,4 +102,4 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <div class="row"><button id="again" class="primary">Nueva ronda</button><button id="retry">Repasar fallos</button><button id="repeatExam" hidden>Repetir este examen</button><button id="newExam" class="primary" hidden>Nuevo examen</button><button id="back">Volver al banco</button></div><details id="review" hidden style="margin-top:1rem"><summary>Ver corrección</summary><ol id="reviewItems"></ol></details>
 </section>
 <footer>Los PDFs se leen en tu navegador. No se envían a ningún servidor.</footer>
-</main><script src="./quiz.js"></script><script src="./app.js"></script></body></html>
+</main><script src="./quiz.js"></script><script src="./app.js?v=asignaturas"></script></body></html>

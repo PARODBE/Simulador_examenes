@@ -1,12 +1,51 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const {parse,signature,shuffled,options,examGrade,balanced}=Quiz;
-const key='simulador-pdf-v1';
-let bank=[], round=[], wrong=[], at=0, hits=0, answered=false, busy=false, mode="practice", examSet=[], marks=[], history=[], showingHistory=false;
-try{const data=JSON.parse(localStorage.getItem(key));if(Array.isArray(data))bank=data}catch{}
-const historyKey=key+'-history', mistakeKey=key+'-mistakes', progressKey=key+'-progress';
-let saved={};
-try{saved=JSON.parse(localStorage.getItem(progressKey))||{}}catch{}
+const baseKey = 'simulador-pdf-v1';
+const subjectsKey = baseKey + ':subjects';
+const activeSubjectKey = baseKey + ':active-subject';
+let subjects = [{id:'default', name:'General'}];
+let activeSubject = 'default';
+let key, historyKey, mistakeKey, progressKey;
+let bank = [], history = [], saved = {}, mistakes = new Set();
+let round = [], wrong = [], at = 0, hits = 0, answered = false, busy = false;
+let mode = 'practice', examSet = [], marks = [], showingHistory = false;
+
+function readStored(storageKey, fallback) {
+ try { return JSON.parse(localStorage.getItem(storageKey)) ?? fallback; }
+ catch { return fallback; }
+}
+
+const storedSubjects = readStored(subjectsKey, []);
+if (Array.isArray(storedSubjects)) {
+ subjects.push(...storedSubjects.filter(subject => subject && /^\d+$/.test(subject.id) && typeof subject.name === 'string'));
+}
+
+function loadSubject(id) {
+ activeSubject = subjects.some(subject => subject.id === id) ? id : 'default';
+ key = activeSubject === 'default' ? baseKey : baseKey + ':subject:' + activeSubject;
+ historyKey = key + '-history';
+ mistakeKey = key + '-mistakes';
+ progressKey = key + '-progress';
+ bank = readStored(key, []);
+ history = readStored(historyKey, []);
+ saved = readStored(progressKey, {});
+ mistakes = new Set(readStored(mistakeKey, []));
+ resetAttempt();
+ try {
+  if (history.length && localStorage.getItem(mistakeKey + '-cumulative') === null) {
+   remember(history.flatMap(entry => entry.round.map((q, i) => [q, entry.marks[i]])));
+   localStorage.setItem(mistakeKey + '-cumulative', '1');
+  }
+ } catch {}
+}
+
+function resetAttempt() {
+ round = []; wrong = []; marks = []; examSet = [];
+ at = 0; hits = 0; answered = false;
+ mode = 'practice'; showingHistory = false;
+}
+
 function persistProgress(){
  try{localStorage.setItem(progressKey,JSON.stringify(saved))}catch{$('storage').hidden=false}
 }
@@ -31,8 +70,6 @@ function resume(type){
  if(mode==='exam')examSet=round;
  screen('test');showQuestion();
 }
-let mistakes=new Set();
-try{const data=JSON.parse(localStorage.getItem(mistakeKey));if(Array.isArray(data))mistakes=new Set(data)}catch{}
 function remember(items){
  for(const [q,op] of items){
   if(!op||op.ok||q.kind==='written')continue;
@@ -43,15 +80,8 @@ function remember(items){
 }
 function orderedBank(){return [...bank]}
 function pendingMistakes(){return orderedBank().filter(q=>mistakes.has(signature(q)))}
-try{const data=JSON.parse(localStorage.getItem(historyKey));if(Array.isArray(data))history=data}catch{}
-try{
- if(history.length&&localStorage.getItem(mistakeKey+"-cumulative")===null){
-  remember(history.flatMap(entry=>entry.round.map((q,i)=>[q,entry.marks[i]])));
-  localStorage.setItem(mistakeKey+"-cumulative","1");
- }
-}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(bank));$('storage').hidden=true}catch{$('storage').hidden=false}}
-function update(){syncExamSources();syncExam();syncResume();const n=bank.length;$('status').textContent=busy?'Leyendo PDFs…':n?n+' '+(n===1?'pregunta disponible.':'preguntas disponibles.'):'Aún no has añadido preguntas.';$('start').disabled=!n||busy;$('clear').hidden=!n;$('clear').disabled=busy;$('pick').disabled=busy;for(const x of $('length').options)x.disabled=x.value!=='all'&&Number(x.value)>n;if($('length').selectedOptions[0]?.disabled)$('length').value='all'}
+function update(){$('subject').disabled=busy;$('newSubject').disabled=busy;syncExamSources();syncExam();syncResume();const n=bank.length;$('status').textContent=busy?'Leyendo PDFs…':n?n+' '+(n===1?'pregunta disponible.':'preguntas disponibles.'):'Aún no has añadido preguntas.';$('start').disabled=!n||busy;$('clear').hidden=!(n||history.length||mistakes.size||saved.practice||saved.exam);$('clear').disabled=busy;$('pick').disabled=busy;for(const x of $('length').options)x.disabled=x.value!=='all'&&Number(x.value)>n;if($('length').selectedOptions[0]?.disabled)$('length').value='all'}
 function syncExam(){
  const {tests,written}=examPools();
  const mixed=tests.length>0&&written.length>0;
@@ -305,23 +335,91 @@ $('resumeExam').onclick=()=>resume('exam');
 $('studyMistakes').onclick=()=>begin(pendingMistakes());
 $('back').onclick=()=>{screen('setup');update();$('start').focus()};
 $('leave').onclick=()=>{if(confirm('¿Volver al banco? Podrás retomar la sesión desde donde la dejes.'))$('back').click()};
-$('clear').onclick=()=>{if(confirm('¿Vaciar todas las preguntas guardadas en este navegador?')){bank=[];save();$('results').replaceChildren();$('details').hidden=true;update()}};
+$('clear').onclick=()=>{
+ if (busy || !confirm('¿Vaciar el banco, el historial, los fallos y las sesiones pendientes de esta asignatura?')) return;
+ clearSubjectData(true);
+};
 $('clearHistory').onclick=()=>{
  if(!confirm('¿Vaciar el historial de exámenes? El banco de preguntas se conservará.'))return;
  try{localStorage.removeItem(historyKey)}catch{alert('No se pudo vaciar el historial guardado.');return}
  history=[];renderHistory();
 };
+function clearSubjectData(includeBank) {
+ const keys = [historyKey, mistakeKey, mistakeKey + '-cumulative', progressKey];
+ if (includeBank) keys.push(key);
+ try {
+  for (const storageKey of keys) localStorage.removeItem(storageKey);
+ } catch {
+  alert('No se pudo borrar el contenido guardado.');
+  return;
+ }
+ if (includeBank) {
+  bank = [];
+  clearImportResults();
+ }
+ history = []; mistakes = new Set(); saved = {};
+ resetAttempt();
+ renderHistory();
+ update();
+}
 $('clearProgress').onclick=()=>{
- if(!confirm('¿Borrar todos los exámenes guardados, los fallos y las sesiones pendientes? El banco de preguntas se conservará.'))return;
- try{for(const k of [historyKey,mistakeKey,progressKey])localStorage.removeItem(k)}
- catch{alert('No se pudo borrar todo el progreso guardado.');return}
- history=[];mistakes=new Set();saved={};examSet=[];round=[];marks=[];
- renderHistory();update();
+ if (!confirm('¿Borrar todos los exámenes guardados, los fallos y las sesiones pendientes de esta asignatura? El banco se conservará.')) return;
+ clearSubjectData(false);
+};
+function clearImportResults() {
+ $('results').replaceChildren();
+ $('details').hidden = true;
+ $('details').open = false;
+}
+function renderSubjects() {
+ const select = $('subject');
+ select.replaceChildren();
+ for (const subject of subjects) {
+  const option = document.createElement('option');
+  option.value = subject.id;
+  option.textContent = subject.name;
+  select.append(option);
+ }
+ select.value = activeSubject;
+}
+function switchSubject(id) {
+ if (busy) return;
+ try { localStorage.setItem(activeSubjectKey, JSON.stringify(id)); }
+ catch { alert('No se pudo guardar la asignatura seleccionada.'); renderSubjects(); return; }
+ $('storage').hidden = true;
+ loadSubject(id);
+ clearImportResults();
+ $('examSource').value = 'all';
+ for (const input of [$('examTestCount'), $('examWrittenCount')]) {
+  if (input.dataset) delete input.dataset.edited;
+ }
+ $('history').open = false;
+ renderSubjects();
+ renderHistory();
+ update();
+}
+$('subject').onchange = () => switchSubject($('subject').value);
+$('newSubject').onclick = () => {
+ if (busy) return;
+ const name = prompt('Nombre de la nueva asignatura', '')?.trim();
+ if (!name) return;
+ if (subjects.some(subject => subject.name.toLocaleLowerCase('es') === name.toLocaleLowerCase('es'))) {
+  alert('Ya existe una asignatura con ese nombre.');
+  return;
+ }
+ const id = String(1 + Math.max(0, ...subjects.slice(1).map(subject => Number(subject.id))));
+ const subject = {id, name};
+ try { localStorage.setItem(subjectsKey, JSON.stringify([...subjects.slice(1), subject])); }
+ catch { alert('No se pudo guardar la asignatura.'); return; }
+ subjects.push(subject);
+ switchSubject(id);
 };
 $('pick').onclick=()=>$('files').click();
 $('files').onchange=e=>{const files=[...e.target.files];e.target.value='';ingest(files)};
 for(const event of ['dragenter','dragover','dragleave','drop'])$('drop').addEventListener(event,e=>{e.preventDefault();$('drop').classList.toggle('active',event==='dragenter'||event==='dragover');if(event==='drop')ingest([...e.dataTransfer.files])});
 $('examSource').onchange=syncExam;
 for(const id of ['examTestCount','examWrittenCount'])$(id).oninput=()=>{$(id).dataset.edited='1';updateExamHint()};
+loadSubject(readStored(activeSubjectKey, 'default'));
+renderSubjects();
 update();
 renderHistory();

@@ -12,6 +12,12 @@ Los PDFs se procesan localmente. El banco y el progreso se guardan en el navegad
 
 Para ejecutar las comprobaciones con los ejemplos incluidos: `node verify.mjs` y `node verify-exam.mjs`.
 
+## Asignaturas
+
+Usa **Nueva asignatura** para crear un banco independiente. El selector **Asignatura** cambia el banco, el historial, los fallos y las sesiones pendientes. El contenido de versiones anteriores queda en **General**.
+
+**Vaciar banco** borra las preguntas y todo el progreso de la asignatura seleccionada.
+
 ## Elegir las preguntas del examen
 
 En **Preguntas de**, selecciona **Todo el banco** para mezclar los PDFs importados o elige un PDF concreto para hacer un examen solo con sus preguntas. Las preguntas compartidas aparecen una sola vez en el banco y se pueden usar al seleccionar cualquiera de los PDFs que las contienen.
