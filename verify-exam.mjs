@@ -194,3 +194,11 @@ assert.equal(vm.runInContext('bank.length',reboot),14);
 assert.equal(el('resumeExam').hidden,false);
 assert.equal(persisted.has('simulador-pdf-v1-progress'),true);
 console.log('Asignaturas independientes y vaciado completo del banco activo: OK');
+
+vm.runInContext("bank=[];replacePdfQuestions('uno.pdf',[example[0],example[0]]);replacePdfQuestions('dos.pdf',[example[0]]);update()",reboot);
+assert.equal(vm.runInContext('bank.length',reboot),3);
+el('examSource').value='pdf:uno.pdf';el('examSource').onchange();
+assert.equal(Number(el('examTestCount').max),2);
+vm.runInContext("replacePdfQuestions('uno.pdf',[example[0],example[0]])",reboot);
+assert.equal(vm.runInContext('bank.length',reboot),3);
+console.log('Preguntas repetidas conservadas en el mismo PDF y entre PDFs: OK');

@@ -27,7 +27,12 @@ function loadSubject(id) {
  historyKey = key + '-history';
  mistakeKey = key + '-mistakes';
  progressKey = key + '-progress';
- bank = readStored(key, []);
+ bank = readStored(key, []).flatMap(question => {
+  const sources = questionSources(question);
+  if (!question.sources || !sources.length) return [question];
+  const {sources: legacySources, ...entry} = question;
+  return [...new Set(legacySources)].map(source => ({...entry, source}));
+ });
  history = readStored(historyKey, []);
  saved = readStored(progressKey, {});
  mistakes = new Set(readStored(mistakeKey, []));
@@ -100,30 +105,34 @@ function syncExam(){
 }
 function screen(id){for(const x of ['setup','test','end'])$(x).hidden=x!==id}
 function report(s,error){const li=document.createElement('li');li.textContent=s;li.classList.toggle('error',error);$('results').prepend(li);$('details').hidden=false;if(error)$('details').open=true}
+function replacePdfQuestions(source, questions){
+ const first = bank.findIndex(question => question.source === source);
+ if (first < 0) {
+  bank.push(...questions.map(withSource));
+ } else {
+  bank = bank.filter(question => question.source !== source);
+  bank.splice(first, 0, ...questions.map(withSource));
+ }
+ function withSource(question){
+  const topic = question.topic || source.match(/(?:^|[_ -])(?:UD|Tema[_ -]?)(\d+)(?!\d)/i)?.[1] || '';
+  return {...question, source, topic};
+ }
+}
 async function ingest(files){
  if(busy||!files.length)return;
- busy=true;update();const known=new Map(bank.map(q=>[signature(q),q]));
+ busy=true;update();
  try{
  const {readPdf}=await import('./reader.mjs');
  for(const f of files){
   try{
    if(!/\.pdf$/i.test(f.name))throw new Error('selecciona un archivo PDF.');
    const raw=await readPdf(await f.arrayBuffer());
-   const {questions,skipped}=parse(raw);let added=0;
-   for(const q of questions){
-    q.source=f.name;
-    q.topic=q.topic||f.name.match(/(?:^|[_ -])(?:UD|Tema[_ -]?)(\d+)(?!\d)/i)?.[1]||'';
-    const k=signature(q), existing=known.get(k);
-    if(!existing){known.set(k,q);bank.push(q);added++}
-    else {
-     const sources=questionSources(existing);
-     if(!sources.includes(f.name))existing.sources=[...sources,f.name];
-     if(!existing.source)existing.source=f.name;
-     if(!existing.topic&&q.topic)existing.topic=q.topic;
-    }
-   }
+   const {questions,skipped}=parse(raw);
    if(!questions.length)report(f.name+' · No se encontraron preguntas con respuesta. Comprueba que el PDF tiene texto seleccionable y un solucionario.',true);
-   else report(f.name+' · '+added+' nuevas'+(questions.length>added?' · '+(questions.length-added)+' duplicadas':'')+(skipped?' · '+skipped+' sin respuesta identificada':''),Boolean(skipped));
+   else {
+    replacePdfQuestions(f.name, questions);
+    report(f.name+' · '+questions.length+' preguntas importadas'+(skipped?' · '+skipped+' sin respuesta identificada':''),Boolean(skipped));
+   }
   }catch(e){report(f.name+' · '+(e.name==='PasswordException'?'El archivo está protegido con contraseña.':'No se pudo leer el archivo.'),true)}
  }
  save();

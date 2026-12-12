@@ -20,7 +20,7 @@ Usa **Nueva asignatura** para crear un banco independiente. El selector **Asigna
 
 ## Elegir las preguntas del examen
 
-En **Preguntas de**, selecciona **Todo el banco** para mezclar los PDFs importados o elige un PDF concreto para hacer un examen solo con sus preguntas. Las preguntas compartidas aparecen una sola vez en el banco y se pueden usar al seleccionar cualquiera de los PDFs que las contienen.
+En **Preguntas de**, selecciona **Todo el banco** para mezclar los PDFs importados o elige un PDF concreto para hacer un examen solo con sus preguntas. El banco conserva todas las apariciones de una pregunta, incluso si se repite dentro de un PDF o entre varios PDF. Al volver a importar un archivo con el mismo nombre, se actualizan las preguntas de ese archivo.
 
 ## Formato de los PDFs
 
