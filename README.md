@@ -18,9 +18,9 @@ Usa **Nueva asignatura** para crear un banco independiente. El selector **Asigna
 
 **Vaciar banco** borra las preguntas y todo el progreso de la asignatura seleccionada.
 
-## Elegir las preguntas del examen
+## Elegir las preguntas de estudio y examen
 
-En **Preguntas de**, selecciona **Todo el banco** para mezclar los PDFs importados o elige un PDF concreto para hacer un examen solo con sus preguntas. El banco conserva todas las apariciones de una pregunta, incluso si se repite dentro de un PDF o entre varios PDF. Al volver a importar un archivo con el mismo nombre, se actualizan las preguntas de ese archivo.
+En **Preguntas de**, elige **Todo el banco** o un PDF concreto. La selección de estudio y la de examen son independientes. El estudio conserva el orden de las preguntas del PDF seleccionado. El banco conserva todas las apariciones de una pregunta, incluso si se repite dentro de un PDF o entre varios PDF. Al volver a importar un archivo con el mismo nombre, se actualizan las preguntas de ese archivo.
 
 ## Formato de los PDFs
 

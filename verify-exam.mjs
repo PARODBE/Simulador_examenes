@@ -209,3 +209,13 @@ assert.equal(el('subject').children.some(o=>o.textContent==='General'),false);
 el('subject').value='1';el('subject').onchange();
 assert.equal(el('pick').disabled,false);
 console.log('General vacío oculto y carga disponible al elegir asignatura: OK');
+
+vm.runInContext("bank=[];replacePdfQuestions('primero.pdf',[example[0],example[1]]);replacePdfQuestions('segundo.pdf',[example[2]]);update()",reboot);
+el('studySource').value='pdf:primero.pdf';
+el('length').value='10';
+el('studySource').onchange();
+assert.equal(el('length').value,'all');
+el('start').onclick();
+assert.equal(vm.runInContext("round.map(q=>q.q).join('|')",reboot),example.questions.slice(0,2).map(q=>q.q).join('|'));
+assert.equal(el('examSource').value,'all');
+console.log('Estudio por PDF en orden, independiente del examen: OK');

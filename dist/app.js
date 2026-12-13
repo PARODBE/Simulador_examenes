@@ -97,7 +97,7 @@ function hasGeneralData() {
 function hasSelectedSubject() {
  return activeSubject !== 'default' || hasGeneralData();
 }
-function update(){$('subject').disabled=busy||!subjects.some(subject=>subject.id!=='default'||hasGeneralData());$('newSubject').disabled=busy;syncExamSources();syncExam();syncResume();const n=bank.length;$('status').textContent=busy?'Leyendo PDFs…':n?n+' '+(n===1?'pregunta disponible.':'preguntas disponibles.'):hasSelectedSubject()?'Aún no has añadido preguntas.':'Crea una asignatura para empezar.';$('start').disabled=!n||busy;$('clear').hidden=!(n||history.length||mistakes.size||saved.practice||saved.exam);$('clear').disabled=busy;$('pick').disabled=busy||!hasSelectedSubject();for(const x of $('length').options)x.disabled=x.value!=='all'&&Number(x.value)>n;if($('length').selectedOptions[0]?.disabled)$('length').value='all'}
+function update(){$('subject').disabled=busy||!subjects.some(subject=>subject.id!=='default'||hasGeneralData());$('newSubject').disabled=busy;syncPdfSources();syncStudy();syncExam();syncResume();const n=bank.length;$('status').textContent=busy?'Leyendo PDFs…':n?n+' '+(n===1?'pregunta disponible.':'preguntas disponibles.'):hasSelectedSubject()?'Aún no has añadido preguntas.':'Crea una asignatura para empezar.';$('clear').hidden=!(n||history.length||mistakes.size||saved.practice||saved.exam);$('clear').disabled=busy;$('pick').disabled=busy||!hasSelectedSubject()}
 function syncExam(){
  const {tests,written}=examPools();
  const mixed=tests.length>0&&written.length>0;
@@ -155,25 +155,47 @@ function begin(pool,count=pool.length){
  mode='practice';showingHistory=false;round=pool.slice(0,count).map(item=>({...item,displayed:item.o}));
  if(!round.length)return;wrong=[];marks=[];at=hits=0;screen('test');showQuestion();
 }
-function full(){begin(orderedBank(),$('length').value==='all'?bank.length:Number($('length').value))}
+function syncStudy(){
+ const count = questionsFrom('studySource').length;
+ const length = $('length');
+ for (const option of length.options) {
+  option.disabled = option.value !== 'all' && Number(option.value) > count;
+ }
+ if (length.value !== 'all' && Number(length.value) > count) length.value = 'all';
+ $('start').disabled = busy || !count;
+}
+function full(){
+ const pool = questionsFrom('studySource');
+ begin(pool, $('length').value === 'all' ? pool.length : Number($('length').value));
+}
 function questionSources(question){
  return question.sources || (question.source ? [question.source] : []);
 }
-function syncExamSources(){
- const select=$('examSource'), current=select.value;
- const names=[...new Set(bank.flatMap(questionSources))];
- const entries=[['all','Todo el banco'],...names.map(name=>['pdf:'+name,name])];
- select.replaceChildren();
- for(const [value,label] of entries){
-  const option=document.createElement('option');
-  option.value=value;option.textContent=label;select.append(option);
+function syncPdfSources(){
+ const names = [...new Set(bank.flatMap(questionSources))];
+ const entries = [['all', 'Todo el banco'], ...names.map(name => ['pdf:' + name, name])];
+ for (const id of ['studySource', 'examSource']) {
+  const select = $(id);
+  const current = select.value;
+  select.replaceChildren();
+  for (const [value, label] of entries) {
+   const option = document.createElement('option');
+   option.value = value;
+   option.textContent = label;
+   select.append(option);
+  }
+  select.value = entries.some(([value]) => value === current) ? current : 'all';
+  select.disabled = busy || !names.length;
  }
- select.value=entries.some(([value])=>value===current)?current:'all';
- select.disabled=busy||!names.length;
+}
+function questionsFrom(id){
+ const value = $(id).value;
+ if (!value.startsWith('pdf:')) return bank;
+ const source = value.slice(4);
+ return bank.filter(question => questionSources(question).includes(source));
 }
 function examPools(){
- const source=$('examSource').value;
- const pool=source.startsWith('pdf:')?bank.filter(q=>questionSources(q).includes(source.slice(4))):bank;
+ const pool = questionsFrom('examSource');
  return {tests:pool.filter(q=>q.kind!=='written'),written:pool.filter(q=>q.kind==='written')};
 }
 function updateExamHint(){
@@ -418,6 +440,7 @@ function switchSubject(id) {
  $('storage').hidden = true;
  loadSubject(id);
  clearImportResults();
+ $('studySource').value = 'all';
  $('examSource').value = 'all';
  for (const input of [$('examTestCount'), $('examWrittenCount')]) {
   if (input.dataset) delete input.dataset.edited;
@@ -446,6 +469,7 @@ $('newSubject').onclick = () => {
 $('pick').onclick=()=>$('files').click();
 $('files').onchange=e=>{const files=[...e.target.files];e.target.value='';ingest(files)};
 for(const event of ['dragenter','dragover','dragleave','drop'])$('drop').addEventListener(event,e=>{e.preventDefault();$('drop').classList.toggle('active',event==='dragenter'||event==='dragover');if(event==='drop')ingest([...e.dataTransfer.files])});
+$('studySource').onchange=syncStudy;
 $('examSource').onchange=syncExam;
 for(const id of ['examTestCount','examWrittenCount'])$(id).oninput=()=>{$(id).dataset.edited='1';updateExamHint()};
 loadSubject(readStored(activeSubjectKey, 'default'));
