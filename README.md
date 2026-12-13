@@ -14,7 +14,7 @@ Para ejecutar las comprobaciones con los ejemplos incluidos: `node verify.mjs` y
 
 ## Asignaturas
 
-Usa **Nueva asignatura** para crear un banco independiente. El selector **Asignatura** cambia el banco, el historial, los fallos y las sesiones pendientes. El contenido de versiones anteriores queda en **General**.
+Usa **Nueva asignatura** para crear un banco independiente. El selector **Asignatura** cambia el banco, el historial, los fallos y las sesiones pendientes. **General** solo aparece si contiene preguntas o progreso de versiones anteriores.
 
 **Vaciar banco** borra las preguntas y todo el progreso de la asignatura seleccionada.
 

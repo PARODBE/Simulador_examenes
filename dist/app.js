@@ -86,7 +86,18 @@ function remember(items){
 function orderedBank(){return [...bank]}
 function pendingMistakes(){return orderedBank().filter(q=>mistakes.has(signature(q)))}
 function save(){try{localStorage.setItem(key,JSON.stringify(bank));$('storage').hidden=true}catch{$('storage').hidden=false}}
-function update(){$('subject').disabled=busy;$('newSubject').disabled=busy;syncExamSources();syncExam();syncResume();const n=bank.length;$('status').textContent=busy?'Leyendo PDFs…':n?n+' '+(n===1?'pregunta disponible.':'preguntas disponibles.'):'Aún no has añadido preguntas.';$('start').disabled=!n||busy;$('clear').hidden=!(n||history.length||mistakes.size||saved.practice||saved.exam);$('clear').disabled=busy;$('pick').disabled=busy;for(const x of $('length').options)x.disabled=x.value!=='all'&&Number(x.value)>n;if($('length').selectedOptions[0]?.disabled)$('length').value='all'}
+function hasGeneralData() {
+ if (activeSubject === 'default') {
+  return Boolean(bank.length || history.length || mistakes.size || saved.practice || saved.exam);
+ }
+ const progress = readStored(baseKey + '-progress', {});
+ return Boolean(readStored(baseKey, []).length || readStored(baseKey + '-history', []).length ||
+  readStored(baseKey + '-mistakes', []).length || progress.practice || progress.exam);
+}
+function hasSelectedSubject() {
+ return activeSubject !== 'default' || hasGeneralData();
+}
+function update(){$('subject').disabled=busy||!subjects.some(subject=>subject.id!=='default'||hasGeneralData());$('newSubject').disabled=busy;syncExamSources();syncExam();syncResume();const n=bank.length;$('status').textContent=busy?'Leyendo PDFs…':n?n+' '+(n===1?'pregunta disponible.':'preguntas disponibles.'):hasSelectedSubject()?'Aún no has añadido preguntas.':'Crea una asignatura para empezar.';$('start').disabled=!n||busy;$('clear').hidden=!(n||history.length||mistakes.size||saved.practice||saved.exam);$('clear').disabled=busy;$('pick').disabled=busy||!hasSelectedSubject();for(const x of $('length').options)x.disabled=x.value!=='all'&&Number(x.value)>n;if($('length').selectedOptions[0]?.disabled)$('length').value='all'}
 function syncExam(){
  const {tests,written}=examPools();
  const mixed=tests.length>0&&written.length>0;
@@ -119,7 +130,7 @@ function replacePdfQuestions(source, questions){
  }
 }
 async function ingest(files){
- if(busy||!files.length)return;
+ if(busy||!files.length||!hasSelectedSubject())return;
  busy=true;update();
  try{
  const {readPdf}=await import('./reader.mjs');
@@ -368,6 +379,7 @@ function clearSubjectData(includeBank) {
  }
  history = []; mistakes = new Set(); saved = {};
  resetAttempt();
+ renderSubjects();
  renderHistory();
  update();
 }
@@ -383,13 +395,21 @@ function clearImportResults() {
 function renderSubjects() {
  const select = $('subject');
  select.replaceChildren();
- for (const subject of subjects) {
+ const available = subjects.filter(subject => subject.id !== 'default' || hasGeneralData());
+ if (!hasSelectedSubject()) {
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Selecciona o crea una asignatura';
+  placeholder.disabled = true;
+  select.append(placeholder);
+ }
+ for (const subject of available) {
   const option = document.createElement('option');
   option.value = subject.id;
   option.textContent = subject.name;
   select.append(option);
  }
- select.value = activeSubject;
+ select.value = hasSelectedSubject() ? activeSubject : '';
 }
 function switchSubject(id) {
  if (busy) return;
@@ -429,6 +449,7 @@ for(const event of ['dragenter','dragover','dragleave','drop'])$('drop').addEven
 $('examSource').onchange=syncExam;
 for(const id of ['examTestCount','examWrittenCount'])$(id).oninput=()=>{$(id).dataset.edited='1';updateExamHint()};
 loadSubject(readStored(activeSubjectKey, 'default'));
+if (!hasSelectedSubject() && subjects.length > 1) loadSubject(subjects[1].id);
 renderSubjects();
 update();
 renderHistory();

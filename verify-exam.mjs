@@ -202,3 +202,10 @@ assert.equal(Number(el('examTestCount').max),2);
 vm.runInContext("replacePdfQuestions('uno.pdf',[example[0],example[0]])",reboot);
 assert.equal(vm.runInContext('bank.length',reboot),3);
 console.log('Preguntas repetidas conservadas en el mismo PDF y entre PDFs: OK');
+
+vm.runInContext("bank=[];history=[];mistakes.clear();saved={};renderSubjects();update()",reboot);
+assert.equal(el('pick').disabled,true);
+assert.equal(el('subject').children.some(o=>o.textContent==='General'),false);
+el('subject').value='1';el('subject').onchange();
+assert.equal(el('pick').disabled,false);
+console.log('General vacío oculto y carga disponible al elegir asignatura: OK');
