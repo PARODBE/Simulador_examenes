@@ -232,3 +232,18 @@ for(const [row,value] of [[0,'0'],[1,'1']]){
 pairControls[2].onclick();
 assert.match(el('feedback').textContent,/¡Correcto!/);
 console.log('Emparejamiento completo corregido como ejercicio: OK');
+
+vm.runInContext("alert = message => { throw Error(message) }; prompt = () => 'Temporal'; confirm = () => true;",reboot);
+el('newSubject').onclick();
+const deletedId=el('subject').value;
+vm.runInContext("bank=[pairing];save();saved={exam:{at:0,round:bank}};persistProgress();update()",reboot);
+vm.runInContext('confirm = () => false',reboot);
+el('deleteSubject').onclick();
+assert.equal(el('subject').value,deletedId);
+vm.runInContext('confirm = () => true',reboot);
+el('deleteSubject').onclick();
+assert.equal(el('subject').children.some(o=>o.value===deletedId),false);
+assert.equal(persisted.has('simulador-pdf-v1:subject:'+deletedId),false);
+assert.equal(persisted.has('simulador-pdf-v1:subject:'+deletedId+'-progress'),false);
+assert.equal(persisted.has('simulador-pdf-v1'),true);
+console.log('Eliminar asignatura con confirmación y bancos independientes: OK');

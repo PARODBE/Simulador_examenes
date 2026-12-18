@@ -97,7 +97,7 @@ function hasGeneralData() {
 function hasSelectedSubject() {
  return activeSubject !== 'default' || hasGeneralData();
 }
-function update(){$('subject').disabled=busy||!subjects.some(subject=>subject.id!=='default'||hasGeneralData());$('newSubject').disabled=busy;syncPdfSources();syncStudy();syncExam();syncResume();const n=bank.length;$('status').textContent=busy?'Leyendo PDFs…':n?n+' '+(n===1?'pregunta disponible.':'preguntas disponibles.'):hasSelectedSubject()?'Aún no has añadido preguntas.':'Crea una asignatura para empezar.';$('clear').hidden=!(n||history.length||mistakes.size||saved.practice||saved.exam);$('clear').disabled=busy;$('pick').disabled=busy||!hasSelectedSubject()}
+function update(){$('subject').disabled=busy||!subjects.some(subject=>subject.id!=='default'||hasGeneralData());$('newSubject').disabled=busy;$('deleteSubject').hidden=!hasSelectedSubject();$('deleteSubject').disabled=busy;syncPdfSources();syncStudy();syncExam();syncResume();const n=bank.length;$('status').textContent=busy?'Leyendo PDFs…':n?n+' '+(n===1?'pregunta disponible.':'preguntas disponibles.'):hasSelectedSubject()?'Aún no has añadido preguntas.':'Crea una asignatura para empezar.';$('clear').hidden=!(n||history.length||mistakes.size||saved.practice||saved.exam);$('clear').disabled=busy;$('pick').disabled=busy||!hasSelectedSubject()}
 function syncExam(){
  const {tests,written}=examPools();
  const mixed=tests.length>0&&written.length>0;
@@ -443,7 +443,7 @@ function clearSubjectData(includeBank) {
   for (const storageKey of keys) localStorage.removeItem(storageKey);
  } catch {
   alert('No se pudo borrar el contenido guardado.');
-  return;
+  return false;
  }
  if (includeBank) {
   bank = [];
@@ -454,6 +454,7 @@ function clearSubjectData(includeBank) {
  renderSubjects();
  renderHistory();
  update();
+ return true;
 }
 $('clearProgress').onclick=()=>{
  if (!confirm('¿Borrar todos los exámenes guardados, los fallos y las sesiones pendientes de esta asignatura? El banco se conservará.')) return;
@@ -501,6 +502,19 @@ function switchSubject(id) {
  update();
 }
 $('subject').onchange = () => switchSubject($('subject').value);
+$('deleteSubject').onclick = () => {
+ if (busy || !hasSelectedSubject()) return;
+ const subject = subjects.find(entry => entry.id === activeSubject);
+ if (!confirm('¿Eliminar «' + subject.name + '» y todas sus preguntas, exámenes, fallos y sesiones pendientes? Esta acción es permanente.')) return;
+ if (!clearSubjectData(true)) return;
+ if (subject.id !== 'default') {
+  const remaining = subjects.filter(entry => entry.id !== subject.id);
+  try { localStorage.setItem(subjectsKey, JSON.stringify(remaining.slice(1))); }
+  catch { alert('Se vació el banco, pero no se pudo quitar la asignatura del selector.'); return; }
+  subjects = remaining;
+ }
+ switchSubject(hasGeneralData() ? 'default' : (subjects[1]?.id ?? 'default'));
+};
 $('newSubject').onclick = () => {
  if (busy) return;
  const name = prompt('Nombre de la nueva asignatura', '')?.trim();
