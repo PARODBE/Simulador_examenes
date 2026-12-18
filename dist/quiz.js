@@ -50,7 +50,39 @@ function parseFlat(raw){
  });
  return {questions,skipped:candidates.length-questions.length};
 }
+function parseAnswerSheet(raw){
+ const headings=/^\s*HOJA DE RESPUESTAS\s*$([\s\S]*?)^\s*PREGUNTAS RESUELTAS\s*$/im.exec(raw);
+ if(!headings)return null;
+ const answers=new Map();
+ for(const [,number,letter] of headings[1].matchAll(/^\s*(\d+)(?=\s)[\s\S]*?\b([A-D])\s+(?:Cuestionario\b|Presentación\s*\()/gm)){
+  const id=Number(number);
+  answers.set(id,answers.has(id)?null:letter);
+ }
+ const unit=raw.match(/^Unidad\s+(\d+)\s*$/im);
+ const result={questions:[],skipped:0};
+ const body=raw.slice(headings.index+headings[0].length);
+ const entries=[...body.matchAll(/^\s*Pregunta\s+(\d+)\.\s+([^\n]+)([\s\S]*?)(?=^\s*Pregunta\s+\d+\.\s|(?![\s\S]))/gm)];
+ for(const [,id,question,tail] of entries){
+  const block=tail.split('\f')[0].trim();
+  const lines=block.split(/\r?\n/).map(line=>line.trim());
+  const explanation=lines.findIndex(line=>/^Explicación\s*:/i.test(line));
+  const content=explanation<0?lines:lines.slice(0,explanation);
+  const normalized=content.map(line=>line.replace(/^([A-D])\s+(\S.*)$/,'$1) $2'));
+  const correct=answers.get(Number(id));
+  const parsed=parseFlat([id+'. '+question,...normalized,'Soluciones',correct?id+'. '+correct:''].join('\n'));
+  if(!parsed.questions.length){result.skipped++;continue}
+  const item=parsed.questions[0];
+  const note=explanation<0?[]:lines.slice(explanation);
+  const source=note.findIndex(line=>/^Fuente\s*:/i.test(line));
+  item.note=note.slice(0,source<0?undefined:source).join(' ').replace(/^Explicación\s*:\s*/i,'');
+  item.topic=unit?.[1]||'';
+  result.questions.push(item);
+ }
+ return result;
+}
 function parse(raw){
+ const answerSheet=parseAnswerSheet(raw);
+ if(answerSheet)return answerSheet;
  const lines=raw.replace(/\u000c/g,'\n').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const solutionIndex=lines.findIndex(s=>/^Respuestas de todos los temas$/i.test(s));
  if(solutionIndex<0)return parseFlat(raw);
