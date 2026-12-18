@@ -249,9 +249,9 @@ function finish(){
    renderHistory();
   }
   round.forEach((q,i)=>{
-   const li=document.createElement('li'), correct=q.displayed.filter(x=>x.ok).map(x=>x.t).join(' · '), picked=marks[i];
+   const li=document.createElement('li'), correct=q.kind==='matching'?matchingSolution(q):q.displayed.filter(x=>x.ok).map(x=>x.t).join(' · '), picked=marks[i];
    const p=document.createElement('div'), remark=document.createElement('div');
-   p.textContent=q.q;if(q.kind==='written'){remark.className='writtenReview';remark.textContent='Tu respuesta: '+(picked?.t||'En blanco')+'\nRespuesta modelo: '+q.model;li.append(p,remark);$('reviewItems').append(li);return}remark.className=!picked?'muted':picked.ok?'right':'wrong';
+   p.textContent=q.q;if(q.kind==='written'){remark.className='writtenReview';remark.textContent='Tu respuesta: '+(picked?.t||'En blanco')+(q.model?'\nRespuesta modelo: '+q.model:'\nEl PDF no incluye una respuesta modelo.');li.append(p,remark);$('reviewItems').append(li);return}remark.className=!picked?'muted':picked.ok?'right':'wrong';
    remark.textContent=!picked?'En blanco. Correcta: '+correct:picked.ok?'Correcto: '+correct:'Incorrecto. Marcaste: '+picked.t+' · Correcta: '+correct;
    li.append(p,remark);$('reviewItems').append(li);
   });
@@ -274,14 +274,14 @@ function showSpecial(item){
  if(written){
   const area=document.createElement('textarea');area.setAttribute('aria-label','Tu respuesta de desarrollo');
   area.placeholder='Escribe tu respuesta aquí';area.value=prior?.t||'';host.append(area);
-  function reveal(){f.className='muted';f.textContent='Respuesta modelo: '+model;f.hidden=false;setNext()}
+  function reveal(){f.className='muted';f.textContent=model?'Respuesta modelo: '+model:'El PDF no incluye una respuesta modelo.';f.hidden=false;setNext()}
   answered=!!prior;
   if(mode==='practice'){
-   const button=document.createElement('button');button.textContent='Comprobar con la respuesta modelo';host.append(button);
-   if(prior?.revealed)reveal();
+   const button=document.createElement('button');button.textContent='Comprobar con la respuesta modelo';if(model)host.append(button);
+   if(prior?.revealed)reveal();else if(prior&&!model)setNext();
    area.oninput=()=>{
     marks[at]=area.value.trim()?{kind:'written',t:area.value,revealed:!f.hidden}:null;
-    answered=!!marks[at];saveProgress();
+    answered=!!marks[at];if(answered&&!model)setNext();saveProgress();
    };
    button.onclick=()=>{reveal();if(marks[at])marks[at].revealed=true;saveProgress()};
   }else{
@@ -322,6 +322,55 @@ function showSpecial(item){
  submit.onclick=()=>{checked=true;refresh();remember([[item,marks[at]]])};
  refresh();
 }
+function matchingSolution(item) {
+ return item.prompts.map((prompt, index) => (index + 1) + '. ' + item.o[prompt.answer].t).join(' · ');
+}
+function showMatching(item) {
+ const prior = marks[at], feedback = $('feedback'), next = $('next'), host = $('options');
+ $('blank').hidden = true;
+ const selects = item.prompts.map((prompt, index) => {
+  const label = document.createElement('label');
+  label.className = 'matching-pair';
+  const description = document.createElement('span');
+  description.textContent = (index + 1) + '. ' + prompt.text;
+  const select = document.createElement('select');
+  const empty = document.createElement('option');
+  empty.value = '';empty.textContent = 'Elige un concepto';
+  select.append(empty);
+  item.displayed.forEach(choice => {
+   const option = document.createElement('option');
+   option.value = String(choice.index);option.textContent = choice.t;
+   select.append(option);
+  });
+  select.value = prior?.choices[index] ?? '';
+  label.append(description,select);host.append(label);
+  return select;
+ });
+ const check = document.createElement('button');
+ check.textContent = 'Comprobar emparejamiento';
+ if (mode === 'practice') host.append(check);
+ function saveMatching(checked) {
+  const choices = selects.map(select => select.value);
+  const used = new Set(choices.filter(Boolean));
+  answered = used.size > 0;
+  check.disabled = used.size !== selects.length;
+  const ok = item.prompts.every((prompt, index) => choices[index] === String(prompt.answer));
+  const summary = choices.map((choice, index) => (index + 1) + '. ' + (choice === '' ? 'En blanco' : item.o[Number(choice)].t)).join(' · ');
+  marks[at] = answered ? {kind:'matching',choices,ok,t:summary,checked} : null;
+  recount();
+  if (answered) next.textContent = at + 1 === round.length ? (mode === 'exam' ? 'Entregar examen' : 'Ver resultado') : 'Siguiente pregunta';
+  else next.textContent = at + 1 === round.length ? (mode === 'exam' ? 'Entregar sin responder' : 'Ver resultado sin responder') : 'Siguiente sin responder';
+  feedback.hidden = !checked;
+  if (checked) {
+   feedback.className = ok ? 'good' : 'bad';
+   feedback.textContent = (ok ? '¡Correcto! ' : 'Solución. ') + matchingSolution(item);
+  }
+  saveProgress();
+ }
+ selects.forEach(select => { select.onchange = () => saveMatching(false); });
+ check.onclick = () => { saveMatching(true); remember([[item,marks[at]]]); };
+ saveMatching(Boolean(prior?.checked));
+}
 function showQuestion(){
  answered=false;const item=round[at];$('count').textContent='Pregunta '+(at+1)+' de '+round.length;
  $('score').textContent=mode==='exam'?'Modo examen':hits+' aciertos';$('progress').max=round.length;$('progress').value=at;
@@ -330,6 +379,7 @@ function showQuestion(){
  $('next').textContent=at+1===round.length?(mode==='exam'?'Entregar sin responder':'Ver resultado sin responder'):'Siguiente sin responder';
  const displayed=item.displayed||options(item.o);
  $('previous').hidden=false;$('previous').disabled=at===0;
+ if(item.kind==='matching'){showMatching(item);$('question').focus();return}
  if(item.kind==='written'||item.kind==='multi'){showSpecial(item);saveProgress();$('question').focus();return}
  const prior=marks[at];
  $('blank').hidden=mode!=='exam'||!prior;
@@ -368,7 +418,7 @@ function showQuestion(){
  $('question').focus()
 }
 $('previous').onclick=()=>{if(at>0){at--;showQuestion()}};
-$('next').onclick=()=>{if(!answered)marks[at]=null;else if(mode==='practice'&&round[at].kind==='multi')remember([[round[at],marks[at]]]);if(++at<round.length){showQuestion();return}finish()};
+$('next').onclick=()=>{if(!answered)marks[at]=null;else if(mode==='practice'&&['multi','matching'].includes(round[at].kind))remember([[round[at],marks[at]]]);if(++at<round.length){showQuestion();return}finish()};
 $('exam').onclick=$('newExam').onclick=()=>startExam(false);
 $('repeatExam').onclick=()=>startExam(true);
 $('start').onclick=$('again').onclick=full;$('retry').onclick=()=>begin(wrong);

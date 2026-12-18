@@ -80,7 +80,37 @@ function parseAnswerSheet(raw){
  }
  return result;
 }
+function parseStudyWorkbook(raw){
+ const text=raw.replace(/^Cuaderno de Repaso[^\n]*Page \d+ of \d+\s*$/gim,'').replace(/\f/g,'\n');
+ const sections=text.split(/^Parte (?:I|II|III)\..*$|^Anexo\. Solucionario.*$/gm);
+ if(sections.length!==5||!/^Respuestas de la Parte I \(Tipo Test\)/m.test(sections[4]))return null;
+ const [,test,matching,development,appendix]=sections;
+ const [testKey,matchingKey]=appendix.split(/^Respuestas de la Parte II.*$/m);
+ if(!matchingKey)return null;
+ const keys=[...testKey.matchAll(/\b(\d+)\s+([a-d](?:\s*,\s*[a-d])*)(?=\s+\d|\s*—|\s*$)/gim)];
+ const multiple=new Set(keys.filter(m=>m[2].includes(',')).map(m=>m[1]));
+ const marked=test.replace(/^(\d+)\.\s*/gm,(original,id)=>multiple.has(id)?id+'. [Múltiple] ':original);
+ const answerLines=keys.map(([,id,answer])=>id+'. '+(multiple.has(id)?'[Múltiple] ':'')+answer.toUpperCase());
+ const result=parseFlat(marked+'\nSoluciones\n'+answerLines.join('\n'));
+ for(const [,id,title,block] of matching.matchAll(/^Ejercicio (\d+)\. ([^\n]+)\n([\s\S]*?)(?=^Ejercicio \d+\.|(?![\s\S]))/gm)){
+  const rows=[...block.replace(/^Columna A.*$/gm,'').matchAll(/^\s*\d+\.\s+([\s\S]*?)^([A-E])\.\s+([\s\S]*?)(?=^\s*\d+\.\s|(?![\s\S]))/gm)];
+  const answerBlock=matchingKey.match(new RegExp('Ejercicio '+id+' \\([^)]*\\): ([\\s\\S]*?)(?=Ejercicio \\d+|$)'))?.[1]||'';
+  const pairs=new Map([...answerBlock.matchAll(/([1-5])-([A-E])\b/g)].map(([,number,letter])=>[Number(number),letter]));
+  if(!rows.length||rows.length!==pairs.size){result.skipped++;continue}
+  const choiceIndex=new Map(rows.map(([, ,letter],i)=>[letter,i]));
+  const prompts=rows.map(([,description],i)=>({text:description.replace(/\s+/g,' ').trim(),answer:choiceIndex.get(pairs.get(i+1))}));
+  if(prompts.some(prompt=>prompt.answer===undefined)){result.skipped++;continue}
+  const o=rows.map(([, , ,label],index)=>({t:label.replace(/\s+/g,' ').trim(),index}));
+  result.questions.push({q:'Ejercicio '+id+'. '+title,kind:'matching',prompts,o,topic:''});
+ }
+ for(const [,id,question] of development.matchAll(/^\s*(\d+)\.\s+([\s\S]*?)(?=^\s*\d+\.\s+|(?![\s\S]))/gm)){
+  result.questions.push({q:question.trim(),kind:'written',model:'',o:[],topic:''});
+ }
+ return result;
+}
 function parse(raw){
+ const workbook=parseStudyWorkbook(raw);
+ if(workbook)return workbook;
  const answerSheet=parseAnswerSheet(raw);
  if(answerSheet)return answerSheet;
  const lines=raw.replace(/\u000c/g,'\n').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
@@ -123,7 +153,7 @@ function parse(raw){
 }
 function shuffled(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function options(a){return a.some(x=>/\b(?:todas|todos|ningun[ao])\s+(?:las\s+|los\s+)?(?:anteriores|(?:otras\s+)?opciones)|\b(?:opciones?|respuestas?)\s+[A-H]\s*(?:y|o|,|\+)\s*[A-H]\b|^[A-H]\s*(?:y|o|,|\+)\s*[A-H]\b|\b(?:primera|segunda|tercera|cuarta)\s+opci[oó]n/iu.test(x.t))?[...a]:shuffled(a)}
-function signature(x){const norm=v=>v.normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim().replace(/\.$/,'');return JSON.stringify([norm(x.q),x.kind==='written'?['written',norm(x.model)]:x.o.map(o=>[norm(o.t),o.ok]).sort()])}
+function signature(x){const norm=v=>v.normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim().replace(/\.$/,'');return JSON.stringify([norm(x.q),x.kind==='written'?['written',norm(x.model||'')]:x.kind==='matching'?['matching',x.prompts.map(p=>[norm(p.text),norm(x.o[p.answer].t)])]:x.o.map(o=>[norm(o.t),o.ok]).sort()])}
 function examGrade(hits,misses,n=30){return n?Math.max(0,Math.min(10,(100*hits-33*misses)/(10*n))):null}
 function balanced(pool,n){
  const groups=new Map();

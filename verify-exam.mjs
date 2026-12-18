@@ -219,3 +219,16 @@ el('start').onclick();
 assert.equal(vm.runInContext("round.map(q=>q.q).join('|')",reboot),example.questions.slice(0,2).map(q=>q.q).join('|'));
 assert.equal(el('examSource').value,'all');
 console.log('Estudio por PDF en orden, independiente del examen: OK');
+
+const pairing={kind:'matching',q:'Empareja',o:[{t:'Uno',index:0},{t:'Dos',index:1}],prompts:[{text:'Primero',answer:0},{text:'Segundo',answer:1}]};
+reboot.pairing=pairing;
+vm.runInContext("delete saved.practice;begin([pairing])",reboot);
+const pairControls=el('options').children;
+for(const [row,value] of [[0,'0'],[1,'1']]){
+ const select=pairControls[row].children[1];
+ select.value=value;
+ select.onchange();
+}
+pairControls[2].onclick();
+assert.match(el('feedback').textContent,/¡Correcto!/);
+console.log('Emparejamiento completo corregido como ejercicio: OK');
