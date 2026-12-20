@@ -1,4 +1,4 @@
-﻿import vm from 'node:vm';
+import vm from 'node:vm';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const ids=new Map();
@@ -289,3 +289,10 @@ assert.notDeepEqual(orderAfter.map(row=>row[0]),JSON.parse(orderBefore).map(row=
 const previousOrders=Object.fromEntries(JSON.parse(orderBefore));
 for(const [question,order] of orderAfter)assert.notDeepEqual(order,previousOrders[question]);
 console.log('Modo aleatorio conservado al retomar y nuevo orden tras recargar: OK');
+
+vm.runInContext("bank=[example[0],pairing,example[5]];delete saved.practice;update()",reboot);
+el('start').onclick();
+assert.equal(vm.runInContext('round.length',reboot),2);
+el('studyDevelopment').onclick();
+assert.equal(vm.runInContext("round.length===1 && round[0].kind==='written'",reboot),true);
+console.log('Estudio separado para desarrollo: OK');

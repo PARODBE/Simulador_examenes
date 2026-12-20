@@ -80,6 +80,33 @@ function parseAnswerSheet(raw){
  }
  return result;
 }
+function questionId(text) {
+ let hash=2166136261;
+ const normalized=text.normalize('NFC').replace(/\s+/g,' ').trim();
+ for (const char of normalized) hash=Math.imul(hash^char.codePointAt(0),16777619);
+ return normalized.length+':'+(hash>>>0);
+}
+const studyModels = {
+ "1482:1122730181": "Plantearía una segmentación de clientes para personalizar campañas y mejorar satisfacción. Usaría datos del CRM y compras históricas, con un identificador de cliente, fecha, importe, categoría y descuento. Limpiaría duplicados, devoluciones y faltantes. Crearía variables de recencia, frecuencia, gasto y sensibilidad a promociones, las escalaría y probaría K-Means. Validaría los segmentos con silueta, estabilidad y utilidad para marketing. Entregaría perfiles, recomendaciones y un panel. Antes de desplegar, haría una prueba A/B y mediría conversión, margen incremental y satisfacción. En producción monitorizaría cambios en los segmentos. El equipo incluiría a marketing, ingeniería de datos, ciencia de datos y privacidad.",
+ "162:3179285192": "La clasificación es supervisada: aprende de ejemplos con una etiqueta y predice una clase para casos nuevos, como fraude o no fraude. La agrupación es no supervisada: descubre grupos por similitud sin etiquetas previas, como segmentos de clientes según su comportamiento de compra.",
+ "118:4126932926": "El análisis univariado estudia una sola variable, como la distribución de los importes de compra. El bivariado examina dos, como el descuento y las ventas. El multivariado analiza varias a la vez, como ventas, precio, temporada y promoción, para estudiar su relación conjunta.",
+ "142:4266167378": "El análisis exploratorio de datos (EDA) usa resúmenes y visualizaciones para entender el conjunto de datos antes de modelar. Revisa tipos, faltantes, duplicados, distribuciones, valores atípicos y relaciones. Ayuda a detectar problemas, formular hipótesis y elegir transformaciones o modelos adecuados.",
+ "656:3973348654": "Estadística y probabilidad para evaluar incertidumbre y modelos. Programación y SQL para extraer y transformar datos de forma reproducible. Visualización y comunicación para explicar hallazgos y límites. Conocimiento del negocio para traducir objetivos a métricas. Ingeniería de datos y despliegue para mantener la solución en producción. Ética y privacidad para gestionar riesgos. Trabajo en equipo para coordinar las decisiones.",
+ "148:3962308080": "Un valor atípico se aleja del patrón esperado. Puede detectarse con gráficos, reglas del dominio o límites como Q1 − 1,5 × RIC y Q3 + 1,5 × RIC. Primero investiga su causa. Un error verificable se corrige. Si no puede corregirse, puede tratarse como faltante. Un extremo real puede conservarse y analizarse con métodos robustos. Documenta el criterio y comprueba su impacto.",
+ "200:2576106086": "Separa las características de la etiqueta y divide los datos en entrenamiento y prueba antes de ajustar transformaciones. Estratifica si procede o respeta el orden temporal. Ajusta la imputación y el escalado numérico en entrenamiento. Usa one-hot para variables nominales y codificación ordinal si hay orden real. Trata el desequilibrio solo en entrenamiento y aplica las mismas transformaciones al conjunto de prueba.",
+ "804:4145734864": "Separa X e y en entrenamiento y prueba. Ajusta el preprocesamiento con entrenamiento y añade una columna de unos para el intercepto. Inicializa los coeficientes beta. En cada iteración, calcula predicción = X beta, error = predicción − y y gradiente = 2 X transpuesta por error dividido por el número de ejemplos. Actualiza beta restando la tasa de aprendizaje por el gradiente hasta converger. Predice en prueba, calcula MAE, RMSE o R² y revisa los residuos frente a un modelo de referencia.",
+ "154:2597635671": "La regresión logística binaria estima la probabilidad de una clase aplicando una sigmoide a una combinación lineal de variables. Ajusta sus parámetros minimizando la pérdida logarítmica y selecciona el umbral en validación. En prueba evalúa según el objetivo con precisión, recall, F1, ROC-AUC o PR-AUC. La matriz de confusión cruza clase real y predicha y cuenta verdaderos positivos, falsos positivos, verdaderos negativos y falsos negativos.",
+ "141:3925076934": "Imputa faltantes y revisa los extremos. Estandariza las numéricas para equilibrar sus escalas. Si las categorías nominales aportan valor, codifícalas con one-hot y evalúa su influencia en la distancia euclídea. Si las categorías tienen mucho peso, considera k-prototypes o una distancia adecuada para datos mixtos.",
+ "155:2664533020": "Comprueba el significado del campo, las unidades y el valor en origen. Corrige los datos que puedas verificar, por ejemplo recalculando la edad a partir de la fecha de nacimiento. Marca como faltantes los demás valores fuera de rango y decide si los imputas o excluyes según el objetivo. Después valida de nuevo el rango y documenta los cambios.",
+ "225:80026151": "Con un 30 % de faltantes en una columna clave, investiga si la ausencia sigue un patrón y recupera datos en origen si es viable. Si no, prueba una imputación ajustada solo en entrenamiento y considera un indicador de ausencia. Compara en validación los resultados con y sin la variable y comprueba posibles sesgos por subgrupos.",
+ "132:1718570655": "Con un 40 % de ingresos faltantes comprueba si la ausencia depende del grupo, la fuente o el propio nivel de ingresos. Intenta recuperar datos fiables. Si debes imputar, prueba la mediana como referencia o por grupos con tamaño suficiente, junto con un indicador de ausencia. Ajusta solo en entrenamiento y compara con un modelo que prescinda del ingreso. En informes descriptivos comunica la proporción de faltantes.",
+ "150:1584965986": "Una visualización convierte resultados en comparaciones que permiten priorizar acciones. Por ejemplo, un gráfico de retención por cohorte ayuda a localizar cuándo se pierden más clientes. Incluye unidades, periodo, base de comparación e incertidumbre cuando corresponda. Distingue lo que muestran los datos de las conclusiones causales que exigen evidencia adicional."
+};
+function withStudyModel(question) {
+ if (question.kind !== 'written' || question.model) return question;
+ const model = studyModels[questionId(question.q)];
+ return model ? {...question, model, modelSource:'study'} : question;
+}
 function parseStudyWorkbook(raw){
  const text=raw.replace(/^Cuaderno de Repaso[^\n]*Page \d+ of \d+\s*$/gim,'').replace(/\f/g,'\n');
  const sections=text.split(/^Parte (?:I|II|III)\..*$|^Anexo\. Solucionario.*$/gm);
@@ -104,7 +131,7 @@ function parseStudyWorkbook(raw){
   result.questions.push({q:'Ejercicio '+id+'. '+title,kind:'matching',prompts,o,topic:''});
  }
  for(const [,id,question] of development.matchAll(/^\s*(\d+)\.\s+([\s\S]*?)(?=^\s*\d+\.\s+|(?![\s\S]))/gm)){
-  result.questions.push({q:question.trim(),kind:'written',model:'',o:[],topic:''});
+  result.questions.push(withStudyModel({q:question.trim(),kind:'written',model:'',o:[],topic:''}));
  }
  return result;
 }
@@ -172,5 +199,5 @@ function balanced(pool,n){
  }
  return shuffled(selected);
 }
-g.Quiz={parse,shuffled,options,signature,examGrade,balanced};
+g.Quiz={parse,shuffled,options,signature,examGrade,balanced,withStudyModel};
 })(globalThis);

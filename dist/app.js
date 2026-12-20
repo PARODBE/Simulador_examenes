@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const {parse,signature,shuffled,options,examGrade,balanced}=Quiz;
+const {parse,signature,shuffled,options,examGrade,balanced,withStudyModel}=Quiz;
 const baseKey = 'simulador-pdf-v1';
 const subjectsKey = baseKey + ':subjects';
 const activeSubjectKey = baseKey + ':active-subject';
@@ -28,7 +28,7 @@ function loadSubject(id) {
  historyKey = key + '-history';
  mistakeKey = key + '-mistakes';
  progressKey = key + '-progress';
- bank = readStored(key, []).flatMap(question => {
+ bank = readStored(key, []).map(withStudyModel).flatMap(question => {
   const sources = questionSources(question);
   if (!question.sources || !sources.length) return [question];
   const {sources: legacySources, ...entry} = question;
@@ -69,7 +69,7 @@ function syncResume(){
 }
 function resume(type){
  const entry=saved[type];if(!entry||busy)return;
- mode=type;studyRandom=type==='practice'&&Boolean(entry.random);showingHistory=false;round=entry.round;at=entry.at;
+ mode=type;studyRandom=type==='practice'&&Boolean(entry.random);showingHistory=false;round=entry.round.map(withStudyModel);at=entry.at;
  marks=entry.choices.map((choice,i)=>choice&&typeof choice==='object'?choice:choice>=0?round[i].displayed[choice]:choice===-2?null:undefined);
  hits=marks.filter(op=>op?.ok).length;
  wrong=round.filter((q,i)=>q.kind!=='written'&&marks[i]&&!marks[i].ok);
@@ -177,7 +177,12 @@ function begin(pool,count=pool.length,random=false){
  wrong=[];marks=[];at=hits=0;screen('test');showQuestion();
 }
 function syncStudy(){
- const count = questionsFrom('studySource').length;
+ const pool = questionsFrom('studySource');
+ const count = pool.filter(question => question.kind !== 'written').length;
+ const developmentCount = pool.length - count;
+ const developmentButton = $('studyDevelopment');
+ developmentButton.hidden = !developmentCount;
+ developmentButton.disabled = busy || !developmentCount;
  const length = $('length');
  for (const option of length.options) {
   option.disabled = option.value !== 'all' && Number(option.value) > count;
@@ -186,7 +191,7 @@ function syncStudy(){
  $('start').disabled = $('startRandom').disabled = busy || !count;
 }
 function full(random=false){
- const pool = questionsFrom('studySource');
+ const pool = questionsFrom('studySource').filter(question => question.kind !== 'written');
  begin(pool, $('length').value === 'all' ? pool.length : Number($('length').value),random);
 }
 function questionSources(question){
@@ -246,7 +251,7 @@ function renderHistory(){
   const li=document.createElement('li'), b=document.createElement('button');
   b.textContent=new Date(entry.date).toLocaleString('es-ES')+' · '+formatGrade(entry.hits,entry.misses,scored(entry.round));
   b.onclick=()=>{
-   showingHistory=true;mode='exam';round=examSet=entry.round;marks=entry.marks;hits=entry.hits;wrong=round.filter((q,i)=>q.kind!=='written'&&marks[i]&&!marks[i].ok);finish();
+   showingHistory=true;mode='exam';round=examSet=entry.round.map(withStudyModel);marks=entry.marks;hits=entry.hits;wrong=round.filter((q,i)=>q.kind!=='written'&&marks[i]&&!marks[i].ok);finish();
   };
   li.append(b);$('historyItems').append(li);
  }
@@ -272,7 +277,7 @@ function finish(){
   round.forEach((q,i)=>{
    const li=document.createElement('li'), correct=q.kind==='matching'?matchingSolution(q):q.displayed.filter(x=>x.ok).map(x=>x.t).join(' · '), picked=marks[i];
    const p=document.createElement('div'), remark=document.createElement('div');
-   p.textContent=q.q;if(q.kind==='written'){remark.className='writtenReview';remark.textContent='Tu respuesta: '+(picked?.t||'En blanco')+(q.model?'\nRespuesta modelo: '+q.model:'\nEl PDF no incluye una respuesta modelo.');li.append(p,remark);$('reviewItems').append(li);return}remark.className=!picked?'muted':picked.ok?'right':'wrong';
+   p.textContent=q.q;if(q.kind==='written'){remark.className='writtenReview';remark.textContent='Tu respuesta: '+(picked?.t||'En blanco')+(q.model?(q.modelSource==='study'?'\nRespuesta modelo de estudio: ':'\nRespuesta modelo: ')+q.model:'\nEl PDF no incluye una respuesta modelo.');li.append(p,remark);$('reviewItems').append(li);return}remark.className=!picked?'muted':picked.ok?'right':'wrong';
    remark.textContent=!picked?'En blanco. Correcta: '+correct:picked.ok?'Correcto: '+correct:'Incorrecto. Marcaste: '+picked.t+' · Correcta: '+correct;
    li.append(p,remark);$('reviewItems').append(li);
   });
@@ -295,7 +300,7 @@ function showSpecial(item){
  if(written){
   const area=document.createElement('textarea');area.setAttribute('aria-label','Tu respuesta de desarrollo');
   area.placeholder='Escribe tu respuesta aquí';area.value=prior?.t||'';host.append(area);
-  function reveal(){f.className='muted';f.textContent=model?'Respuesta modelo: '+model:'El PDF no incluye una respuesta modelo.';f.hidden=false;setNext()}
+  function reveal(){f.className='muted';f.textContent=model?(item.modelSource==='study'?'Respuesta modelo de estudio: ':'Respuesta modelo: ')+model:'El PDF no incluye una respuesta modelo.';f.hidden=false;setNext()}
   answered=!!prior;
   if(mode==='practice'){
    const button=document.createElement('button');button.textContent='Comprobar con la respuesta modelo';if(model)host.append(button);
@@ -449,6 +454,7 @@ $('retry').onclick=()=>begin(wrong,wrong.length,studyRandom);
 $('resumePractice').onclick=()=>resume('practice');
 $('resumeExam').onclick=()=>resume('exam');
 $('studyMistakes').onclick=()=>begin(pendingMistakes());
+$('studyDevelopment').onclick=()=>begin(questionsFrom('studySource').filter(question=>question.kind==='written'));
 $('back').onclick=()=>{screen('setup');update();$('start').focus()};
 $('leave').onclick=()=>{if(confirm('¿Volver al banco? Podrás retomar la sesión desde donde la dejes.'))$('back').click()};
 $('clear').onclick=()=>{
