@@ -1,6 +1,6 @@
 (function(g){
 const num=/^(\d+)[.)]\s*(\S.*)$/u, opt=/^([A-H])[.)]\s*(\S.*)$/iu, section=/^(?:soluciones(?:\s*$|\s*[—–:-])|(?:plantilla|tabla|clave) de respuestas|respuestas correctas\s*$|aclaraciones del solucionario|respuestas\s*$|solucionario\s*$)/iu;
-const noise=/^(?:[•●]+|(?:página\s+)?\d+(?:\s*\/\s*\d+)?|cloud computing\s+\d+|ingeniería web(?:\s+i)?\s*[·|—].*|(?:tema|unidad(?: didáctica)?|bloque)\s+(?:\d+|[IVX]+)(?:\s*$|\s*[·—:–-].*)|examen tipo test.*)$/iu;
+const noise=/^(?:[•●]+|(?:página\s+)?\d+(?:\s*\/\s*\d+)?|(?:cloud computing|arquitectura de computadores|estructuras de datos y análisis de algoritmos)\s+\d+|capturas\.?\s+tema\s+\d+(?:\s*[.·:–—-].*)?|ingeniería web(?:\s+i)?\s*[·|—].*|(?:tema|unidad(?: didáctica)?|bloque)\s+(?:\d+|[IVX]+)(?:\s*$|\s*[·—:–-].*)|examen tipo test.*)$/iu;
 function parseFlat(raw){
  const lines=raw.replace(/\u000c/g,'\n').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  let cut=lines.findIndex((s,i)=>i>0&&section.test(s)); if(cut<0)cut=lines.length;
