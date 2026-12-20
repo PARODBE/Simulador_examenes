@@ -51,7 +51,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 .score{color:var(--blue)}#test,#end{max-width:52rem;margin:auto}
 .option:not(:disabled):hover{border-color:#77a192}.resume{padding:.75rem;background:#e4efe8;border-radius:.65rem}
 @media(max-width:750px){.hero,.workspace{grid-template-columns:1fr}.hero{gap:1.4rem}.topbar span{display:none}}
-.exam-source{display:grid;gap:.3rem;max-width:24rem;margin-bottom:.75rem;font-weight:650;font-size:.92rem}.exam-source select{width:100%;min-width:0}.subjects{margin-top:1.2rem;padding:.75rem 1rem;background:var(--paper);border:1px solid var(--line);border-radius:.7rem}.subjects label{font-weight:650}.subjects select{max-width:100%;min-width:0}.matching-pair{display:grid;gap:.35rem}.matching-pair select{width:100%;min-width:0}.subjects .danger{color:#8f2f28}.subjects .danger:not(:disabled):hover{background:#fff0ee}</style></head>
+.exam-source{display:grid;gap:.3rem;max-width:24rem;margin-bottom:.75rem;font-weight:650;font-size:.92rem}.exam-source select{width:100%;min-width:0}.subjects{margin-top:1.2rem;padding:.75rem 1rem;background:var(--paper);border:1px solid var(--line);border-radius:.7rem}.subjects label{font-weight:650}.subjects select{max-width:100%;min-width:0}.matching-pair{display:grid;gap:.35rem}.matching-pair select{width:100%;min-width:0}.subjects .danger{color:#8f2f28}.subjects .danger:not(:disabled):hover{background:#fff0ee}#questionBody{max-width:76ch;color:var(--ink);font-size:clamp(1rem,1.8vw,1.08rem);line-height:1.65}#questionBody p{margin:.5rem 0 .8rem}#questionBody h3{margin:1rem 0 .3rem;font-size:1.05rem}#questionBody ul{margin:.35rem 0 1rem}.question-review-text{white-space:pre-line}</style></head>
 <body><header class="topbar"><div><strong>Simulador de examen</strong><span>Biblioteca y práctica</span></div></header>
 <main>
 <section id="setup" aria-label="Panel del simulador">
@@ -94,7 +94,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <section class="card" id="test" hidden>
 <div class="row spread"><span class="eyebrow" id="count"></span><span class="score" id="score"></span></div>
 <progress id="progress" aria-label="Progreso del test"></progress>
-<h2 id="question" tabindex="-1"></h2><div id="options"></div>
+<h2 id="question" tabindex="-1"></h2><div id="questionBody" hidden></div><div id="options"></div>
 <div id="feedback" role="status" hidden></div>
 <div class="row spread"><button id="blank" hidden>Dejar en blanco</button><button id="previous" hidden>Pregunta anterior</button><button id="leave">Volver al banco</button><button id="next" class="primary" hidden>Siguiente pregunta</button></div>
 </section>
@@ -103,4 +103,4 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <div class="row"><button id="again" class="primary">Nueva ronda</button><button id="retry">Repasar fallos</button><button id="repeatExam" hidden>Repetir este examen</button><button id="newExam" class="primary" hidden>Nuevo examen</button><button id="back">Volver al banco</button></div><details id="review" hidden style="margin-top:1rem"><summary>Ver corrección</summary><ol id="reviewItems"></ol></details>
 </section>
 <footer>Los PDFs se leen en tu navegador. No se envían a ningún servidor.</footer>
-</main><script src="./quiz.js?v=modelos-estudio"></script><script src="./app.js?v=modelos-estudio"></script></body></html>
+</main><script src="./quiz.js?v=modelos-estudio"></script><script src="./app.js?v=lectura-desarrollo"></script></body></html>

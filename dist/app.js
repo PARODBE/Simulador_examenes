@@ -277,7 +277,7 @@ function finish(){
   round.forEach((q,i)=>{
    const li=document.createElement('li'), correct=q.kind==='matching'?matchingSolution(q):q.displayed.filter(x=>x.ok).map(x=>x.t).join(' · '), picked=marks[i];
    const p=document.createElement('div'), remark=document.createElement('div');
-   p.textContent=q.q;if(q.kind==='written'){remark.className='writtenReview';remark.textContent='Tu respuesta: '+(picked?.t||'En blanco')+(q.model?(q.modelSource==='study'?'\nRespuesta modelo de estudio: ':'\nRespuesta modelo: ')+q.model:'\nEl PDF no incluye una respuesta modelo.');li.append(p,remark);$('reviewItems').append(li);return}remark.className=!picked?'muted':picked.ok?'right':'wrong';
+   p.textContent=q.q;if(q.kind==='written'){p.className='question-review-text';remark.className='writtenReview';remark.textContent='Tu respuesta: '+(picked?.t||'En blanco')+(q.model?(q.modelSource==='study'?'\nRespuesta modelo de estudio: ':'\nRespuesta modelo: ')+q.model:'\nEl PDF no incluye una respuesta modelo.');li.append(p,remark);$('reviewItems').append(li);return}remark.className=!picked?'muted':picked.ok?'right':'wrong';
    remark.textContent=!picked?'En blanco. Correcta: '+correct:picked.ok?'Correcto: '+correct:'Incorrecto. Marcaste: '+picked.t+' · Correcta: '+correct;
    li.append(p,remark);$('reviewItems').append(li);
   });
@@ -397,10 +397,63 @@ function showMatching(item) {
  check.onclick = () => { saveMatching(true); remember([[item,marks[at]]]); };
  saveMatching(Boolean(prior?.checked));
 }
+function renderQuestionText(item) {
+ const heading = $('question');
+ const body = $('questionBody');
+ body.replaceChildren();
+ body.hidden = item.kind !== 'written';
+ if (body.hidden) {
+  heading.textContent = item.q;
+  return;
+ }
+
+ const lines = item.q.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+ let title = 'Pregunta de desarrollo';
+ if (/^Caso de Negocio\b/i.test(lines[0] || '')) {
+  const opening = lines.findIndex(line => /^(?:Una|Un|La|El)\s/.test(line));
+  if (opening > 0) title = lines.splice(0, opening).join(' ');
+ } else if (lines.length > 1 && lines[0].length <= 72 && !/[?.:]$/.test(lines[0]) && !/^[¿¡]/.test(lines[0])) {
+  title = lines.shift();
+ }
+ heading.textContent = title;
+
+ function appendText(tag, text, className) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = text;
+  body.append(element);
+  return element;
+ }
+ let paragraph = [];
+ let list = null;
+ const flush = () => {
+  if (paragraph.length) appendText('p', paragraph.join(' '));
+  paragraph = [];
+ };
+ for (const line of lines) {
+  const label = /^(Pregunta|Sugerencia|Ayuda):\s*(.*)$/i.exec(line);
+  if (label) {
+   flush();
+   appendText('h3',label[1]);
+   if (label[2]) paragraph.push(label[2]);
+   if (/^Sugerencia$/i.test(label[1])) list = document.createElement('ul');
+  } else if (list && /^¿/.test(line) && /\?$/.test(line)) {
+   flush();
+   const item = document.createElement('li');
+   item.textContent = line;
+   list.append(item);
+  } else {
+   if (/^(Para ello|Actualmente|La empresa|Suponga|No se evalúa)\b/i.test(line)) flush();
+   paragraph.push(line);
+  }
+ }
+ flush();
+ if (list) body.append(list);
+}
 function showQuestion(){
  answered=false;const item=round[at];$('count').textContent='Pregunta '+(at+1)+' de '+round.length;
- $('score').textContent=mode==='exam'?'Modo examen':hits+' aciertos';$('progress').max=round.length;$('progress').value=at;
- $('question').textContent=item.q;$('options').replaceChildren();$('feedback').hidden=$('next').hidden=true;
+ $('score').textContent=mode==='exam'?'Modo examen':item.kind==='written'?'Desarrollo':hits+' aciertos';$('progress').max=round.length;$('progress').value=at;
+ renderQuestionText(item);$('options').replaceChildren();$('feedback').hidden=$('next').hidden=true;
  $('next').hidden=false;
  $('next').textContent=at+1===round.length?(mode==='exam'?'Entregar sin responder':'Ver resultado sin responder'):'Siguiente sin responder';
  const displayed=item.displayed||options(item.o);

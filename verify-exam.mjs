@@ -296,3 +296,11 @@ assert.equal(vm.runInContext('round.length',reboot),2);
 el('studyDevelopment').onclick();
 assert.equal(vm.runInContext("round.length===1 && round[0].kind==='written'",reboot),true);
 console.log('Estudio separado para desarrollo: OK');
+
+vm.runInContext("delete saved.practice;begin([{kind:'written',o:[],q:'Caso de Negocio 01: Tiendas de ropa\\nUna cadena quiere mejorar sus campañas.\\nPregunta: Plantea un proyecto.\\nSugerencia: Explica tus decisiones.\\n¿Qué datos necesitas?'}])",reboot);
+assert.equal(el('question').textContent,'Caso de Negocio 01: Tiendas de ropa');
+assert.equal(el('questionBody').hidden,false);
+assert.ok(el('questionBody').children.some(node=>node.textContent==='Plantea un proyecto.'));
+assert.ok(el('questionBody').children.some(node=>node.children.some(child=>child.textContent==='¿Qué datos necesitas?')));
+assert.equal(el('score').textContent,'Desarrollo');
+console.log('Caso de desarrollo con título, párrafos e indicaciones: OK');
