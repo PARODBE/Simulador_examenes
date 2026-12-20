@@ -9,6 +9,7 @@ let activeSubject = 'default';
 let key, historyKey, mistakeKey, progressKey;
 let bank = [], history = [], saved = {}, mistakes = new Set();
 let round = [], wrong = [], at = 0, hits = 0, answered = false, busy = false;
+let studyRandom = false;
 let mode = 'practice', examSet = [], marks = [], showingHistory = false;
 
 function readStored(storageKey, fallback) {
@@ -48,7 +49,7 @@ function loadSubject(id) {
 function resetAttempt() {
  round = []; wrong = []; marks = []; examSet = [];
  at = 0; hits = 0; answered = false;
- mode = 'practice'; showingHistory = false;
+ mode = 'practice'; studyRandom = false; showingHistory = false;
 }
 
 function persistProgress(){
@@ -56,7 +57,7 @@ function persistProgress(){
 }
 function saveProgress(){
  if(!round.length||at>=round.length||showingHistory)return;
- saved[mode]={round,at,choices:round.map((q,i)=>marks[i]?.kind ? marks[i] : marks[i] ? q.displayed.indexOf(marks[i]) : marks[i]===null?-2:-1)};
+ saved[mode]={round,at,...(mode==='practice'?{random:studyRandom}:{}),choices:round.map((q,i)=>marks[i]?.kind ? marks[i] : marks[i] ? q.displayed.indexOf(marks[i]) : marks[i]===null?-2:-1)};
  persistProgress();syncResume();
 }
 function syncResume(){
@@ -68,7 +69,7 @@ function syncResume(){
 }
 function resume(type){
  const entry=saved[type];if(!entry||busy)return;
- mode=type;showingHistory=false;round=entry.round;at=entry.at;
+ mode=type;studyRandom=type==='practice'&&Boolean(entry.random);showingHistory=false;round=entry.round;at=entry.at;
  marks=entry.choices.map((choice,i)=>choice&&typeof choice==='object'?choice:choice>=0?round[i].displayed[choice]:choice===-2?null:undefined);
  hits=marks.filter(op=>op?.ok).length;
  wrong=round.filter((q,i)=>q.kind!=='written'&&marks[i]&&!marks[i].ok);
@@ -150,10 +151,30 @@ async function ingest(files){
  }catch{report('No se pudo iniciar el lector de PDF. Si abriste el HTML directamente, usa el enlace del simulador o el lanzador local.',true)}
  finally{busy=false;update()}
 }
-function begin(pool,count=pool.length){
+function begin(pool,count=pool.length,random=false){
+ if(!pool.length||!count)return;
  if(saved.practice&&!confirm('Hay una sesión de estudio pendiente. ¿Quieres sustituirla por una nueva?'))return;
- mode='practice';showingHistory=false;round=pool.slice(0,count).map(item=>({...item,displayed:item.o}));
- if(!round.length)return;wrong=[];marks=[];at=hits=0;screen('test');showQuestion();
+ const last = saved.studyShuffle || {options:{},questions:[]};
+ const indices = new Map(bank.map((item,index)=>[item,index]));
+ const indexOf = item => indices.get(item) ?? item.studyIndex ?? -1;
+ const order = random ? shuffled(pool) : [...pool];
+ // Evita repetir la secuencia completa de la última ronda, si hay alternativa.
+ if(random && order.slice(0,count).map(indexOf).join(',') === last.questions.join(',')){
+  if(order.length>1){
+   const j=1+Math.floor(Math.random()*(order.length-1));
+   [order[0],order[j]]=[order[j],order[0]];
+  }
+ }
+ mode='practice';studyRandom=random;showingHistory=false;
+ round=order.slice(0,count).map(item=>{
+  const studyIndex=indexOf(item);
+  const displayed=options(item.o,last.options[studyIndex]);
+  if(studyIndex>=0)last.options[studyIndex]=displayed.map(option=>item.o.indexOf(option));
+  return {...item,studyIndex,displayed};
+ });
+ last.questions=round.map(indexOf);
+ saved.studyShuffle=last;
+ wrong=[];marks=[];at=hits=0;screen('test');showQuestion();
 }
 function syncStudy(){
  const count = questionsFrom('studySource').length;
@@ -162,11 +183,11 @@ function syncStudy(){
   option.disabled = option.value !== 'all' && Number(option.value) > count;
  }
  if (length.value !== 'all' && Number(length.value) > count) length.value = 'all';
- $('start').disabled = busy || !count;
+ $('start').disabled = $('startRandom').disabled = busy || !count;
 }
-function full(){
+function full(random=false){
  const pool = questionsFrom('studySource');
- begin(pool, $('length').value === 'all' ? pool.length : Number($('length').value));
+ begin(pool, $('length').value === 'all' ? pool.length : Number($('length').value),random);
 }
 function questionSources(question){
  return question.sources || (question.source ? [question.source] : []);
@@ -257,7 +278,7 @@ function finish(){
   });
  }else{
   $('total').textContent=scored(round)?hits+' de '+scored(round)+' correctas · '+Math.round(100*hits/scored(round))+' % · '+(scored(round)-hits-wrong.length)+' en blanco':'Repaso de desarrollo completado';
-  $('summary').textContent='El banco de estudio conserva el orden de importación de los PDFs y de sus preguntas. Las opciones no se barajan.';
+  $('summary').textContent=(studyRandom?'Preguntas en orden aleatorio.':'Preguntas en el orden original del PDF.')+' Las opciones se barajan en cada ronda, salvo si dependen de su posición.';
  }
  $('total').focus();
 }
@@ -421,7 +442,10 @@ $('previous').onclick=()=>{if(at>0){at--;showQuestion()}};
 $('next').onclick=()=>{if(!answered)marks[at]=null;else if(mode==='practice'&&['multi','matching'].includes(round[at].kind))remember([[round[at],marks[at]]]);if(++at<round.length){showQuestion();return}finish()};
 $('exam').onclick=$('newExam').onclick=()=>startExam(false);
 $('repeatExam').onclick=()=>startExam(true);
-$('start').onclick=$('again').onclick=full;$('retry').onclick=()=>begin(wrong);
+$('start').onclick=()=>full(false);
+$('startRandom').onclick=()=>full(true);
+$('again').onclick=()=>full(studyRandom);
+$('retry').onclick=()=>begin(wrong,wrong.length,studyRandom);
 $('resumePractice').onclick=()=>resume('practice');
 $('resumeExam').onclick=()=>resume('exam');
 $('studyMistakes').onclick=()=>begin(pendingMistakes());

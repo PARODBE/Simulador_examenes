@@ -75,9 +75,9 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <div class="row resume" id="resumeRow" hidden><button id="resumePractice" hidden>Retomar estudio</button><button id="resumeExam" hidden>Retomar examen</button></div>
 <section class="card study">
 <span class="eyebrow">ESTUDIO</span><h2>Repasa a tu ritmo</h2>
-<p class="muted">Sigue el orden de tus PDFs y comprueba cada respuesta al instante.</p>
+<p class="muted">Comprueba cada respuesta al instante. Las opciones se barajan en cada ronda.</p>
 <label class="exam-source">Preguntas de<select id="studySource"><option value="all">Todo el banco</option></select></label>
-<div class="row study-controls"><label>Preguntas <select id="length"><option value="all">Todas</option><option>10</option><option>20</option><option>30</option><option>60</option></select></label><button id="start" disabled>Estudiar banco</button><button id="studyMistakes" disabled>Repasar fallos</button></div>
+<div class="row study-controls"><label>Preguntas <select id="length"><option value="all">Todas</option><option>10</option><option>20</option><option>30</option><option>60</option></select></label><button id="start" disabled>Estudiar banco</button><button id="startRandom" disabled>Estudiar aleatorio</button><button id="studyMistakes" disabled>Repasar fallos</button></div>
 </section>
 <section class="card exam-panel">
 <span class="eyebrow">SIMULACRO</span><h2>Configura tu examen</h2>
@@ -103,4 +103,4 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <div class="row"><button id="again" class="primary">Nueva ronda</button><button id="retry">Repasar fallos</button><button id="repeatExam" hidden>Repetir este examen</button><button id="newExam" class="primary" hidden>Nuevo examen</button><button id="back">Volver al banco</button></div><details id="review" hidden style="margin-top:1rem"><summary>Ver corrección</summary><ol id="reviewItems"></ol></details>
 </section>
 <footer>Los PDFs se leen en tu navegador. No se envían a ningún servidor.</footer>
-</main><script src="./quiz.js?v=cuaderno"></script><script src="./app.js?v=eliminar-asignatura"></script></body></html>
+</main><script src="./quiz.js?v=banco-aleatorio"></script><script src="./app.js?v=banco-aleatorio"></script></body></html>

@@ -152,7 +152,15 @@ function parse(raw){
  return combined;
 }
 function shuffled(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function options(a){return a.some(x=>/\b(?:todas|todos|ningun[ao])\s+(?:las\s+|los\s+)?(?:anteriores|(?:otras\s+)?opciones)|\b(?:opciones?|respuestas?)\s+[A-H]\s*(?:y|o|,|\+)\s*[A-H]\b|^[A-H]\s*(?:y|o|,|\+)\s*[A-H]\b|\b(?:primera|segunda|tercera|cuarta)\s+opci[oó]n/iu.test(x.t))?[...a]:shuffled(a)}
+function options(a,previous){if(a.some(x=>/\b(?:todas|todos|ningun[ao])\s+(?:las\s+|los\s+)?(?:anteriores|(?:otras\s+)?opciones)|\b(?:opciones?|respuestas?)\s+[A-H]\s*(?:y|o|,|\+)\s*[A-H]\b|^[A-H]\s*(?:y|o|,|\+)\s*[A-H]\b|\b(?:primera|segunda|tercera|cuarta)\s+opci[oó]n/iu.test(x.t)))return [...a];
+ const result=shuffled(a);
+ if(result.length>1&&previous?.length===result.length&&result.every((option,i)=>a.indexOf(option)===previous[i])){
+  const i=Math.floor(Math.random()*result.length);
+  const j=(i+1+Math.floor(Math.random()*(result.length-1)))%result.length;
+  [result[i],result[j]]=[result[j],result[i]];
+ }
+ return result;
+}
 function signature(x){const norm=v=>v.normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim().replace(/\.$/,'');return JSON.stringify([norm(x.q),x.kind==='written'?['written',norm(x.model||'')]:x.kind==='matching'?['matching',x.prompts.map(p=>[norm(p.text),norm(x.o[p.answer].t)])]:x.o.map(o=>[norm(o.t),o.ok]).sort()])}
 function examGrade(hits,misses,n=30){return n?Math.max(0,Math.min(10,(100*hits-33*misses)/(10*n))):null}
 function balanced(pool,n){

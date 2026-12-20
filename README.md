@@ -1,6 +1,6 @@
 # Simulador de exámenes
 
-Importa PDFs con solucionario y practica preguntas de tipo test, verdadero o falso y desarrollo. El estudio conserva el orden original. El examen mezcla las preguntas e incluye ambos tipos cuando están disponibles.
+Importa PDFs con solucionario y practica preguntas de tipo test, verdadero o falso y desarrollo. El estudio permite elegir el orden original o aleatorio y baraja las opciones en cada ronda. El examen mezcla las preguntas e incluye ambos tipos cuando están disponibles.
 
 ## Empezar
 
@@ -20,7 +20,7 @@ Usa **Nueva asignatura** para crear un banco independiente. El selector **Asigna
 
 ## Elegir las preguntas de estudio y examen
 
-En **Preguntas de**, elige **Todo el banco** o un PDF concreto. La selección de estudio y la de examen son independientes. El estudio conserva el orden de las preguntas del PDF seleccionado. El banco conserva todas las apariciones de una pregunta, incluso si se repite dentro de un PDF o entre varios PDF. Al volver a importar un archivo con el mismo nombre, se actualizan las preguntas de ese archivo.
+En **Preguntas de**, elige **Todo el banco** o un PDF concreto. La selección de estudio y la de examen son independientes. **Estudiar banco** conserva el orden de las preguntas del PDF seleccionado; **Estudiar aleatorio** mezcla también las preguntas antes de elegir la cantidad solicitada. En ambos modos se barajan las opciones y se evita repetir su última disposición (excepto las que dependen de la posición, como «Todas las anteriores»). Retomar estudio mantiene el orden y las respuestas de la sesión pendiente. El banco conserva todas las apariciones de una pregunta, incluso si se repite dentro de un PDF o entre varios PDF. Al volver a importar un archivo con el mismo nombre, se actualizan las preguntas de ese archivo.
 
 ## Formato de los PDFs
 
