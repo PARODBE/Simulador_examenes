@@ -506,7 +506,9 @@ function renderCard(index, $){
 
 }
 
-const questionsPerPage = 2;
+const pageCardPrefixes = ['secondary', 'third', 'fourth', 'fifth'];
+const questionsPerPage = 1 + pageCardPrefixes.length;
+const cardControls = new Set(['question','questionBody','options','feedback','blank','next']);
 function refreshQuestionProgress() {
  $('progress').value = marks.filter(Boolean).length;
  $('score').textContent = mode === 'exam' ? 'Modo examen' : round.every(q => q.kind === 'written') ? 'Desarrollo' : hits + ' aciertos';
@@ -514,7 +516,6 @@ function refreshQuestionProgress() {
 function showQuestion() {
  const page = Math.floor(at / questionsPerPage);
  const first = page * questionsPerPage;
- const other = first === at ? at + 1 : first;
  const last = Math.ceil(round.length / questionsPerPage) - 1;
  $('count').textContent = 'Pregunta ' + (at + 1) + ' de ' + round.length;
  $('pageLabel').textContent = 'Página ' + (page + 1) + ' de ' + (last + 1);
@@ -524,14 +525,21 @@ function showQuestion() {
  $('finishRound').textContent = mode === 'exam' ? 'Entregar examen' : 'Ver resultado';
  $('previous').disabled=at===0;
  $('progress').max=round.length;
- $('primaryQuestion').style.order = at === first ? '0' : '1';
- $('secondaryQuestion').style.order = at === first ? '1' : '0';
- $('primaryNumber').textContent = 'Pregunta ' + (at + 1);
- $('secondaryQuestion').hidden = other >= round.length;
- if (other < round.length) {
-  $('secondaryNumber').textContent = 'Pregunta ' + (other + 1);
-  renderCard(other, id => ['question','questionBody','options','feedback','blank','next'].includes(id) ? $('secondary-' + id) : $(id));
+ const indices = [];
+ for (let index = first; index < Math.min(first + questionsPerPage, round.length); index++) {
+  if (index !== at) indices.push(index);
  }
+ $('primaryQuestion').style.order = String(at - first);
+ $('primaryNumber').textContent = 'Pregunta ' + (at + 1);
+ pageCardPrefixes.forEach((prefix, slot) => {
+  const index = indices[slot];
+  const card = $(prefix + 'Question');
+  card.hidden = index === undefined;
+  if (card.hidden) return;
+  card.style.order = String(index - first);
+  $(prefix + 'Number').textContent = 'Pregunta ' + (index + 1);
+  renderCard(index, id => cardControls.has(id) ? $(prefix + '-' + id) : $(id));
+ });
  renderCard(at,$);
  refreshQuestionProgress();
  saveProgress();
