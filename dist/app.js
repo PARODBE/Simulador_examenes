@@ -309,7 +309,7 @@ function showSpecial(item, index, $){
  if(written){
   const area=document.createElement('textarea');area.setAttribute('aria-label','Tu respuesta de desarrollo');
   area.placeholder='Escribe tu respuesta aquí';area.value=prior?.t||'';host.append(area);
-  function reveal(){f.className='muted';f.textContent=model?(item.modelSource==='study'?'Respuesta modelo de estudio: ':'Respuesta modelo: ')+model:'El PDF no incluye una respuesta modelo.';f.hidden=false;setNext()}
+  function reveal(){f.className='question-feedback muted';f.textContent=model?(item.modelSource==='study'?'Respuesta modelo de estudio: ':'Respuesta modelo: ')+model:'El PDF no incluye una respuesta modelo.';f.hidden=false;setNext()}
   answered=!!prior;
   if(mode==='practice'){
    const button=document.createElement('button');button.textContent='Comprobar con la respuesta modelo';if(model)host.append(button);
@@ -351,7 +351,7 @@ function showSpecial(item, index, $){
   answered=indices.length>0;recount();submit.disabled=!answered;
   if(answered)setNext();else next.textContent=index+1===round.length?(mode==='exam'?'Entregar sin responder':'Ver resultado sin responder'):'Siguiente sin responder';
   f.hidden=!checked;
-  if(checked){f.className=ok?'good':'bad';f.textContent=(ok?'¡Correcto! ':'Incorrecto. ')+list.filter(op=>op.ok).map(op=>op.t).join(' · ')}
+  if(checked){f.className='question-feedback '+(ok?'good':'bad');f.textContent=(ok?'¡Correcto! ':'Incorrecto. ')+list.filter(op=>op.ok).map(op=>op.t).join(' · ')}
   saveProgress();
  }
  submit.onclick=()=>{checked=true;refresh();remember([[item,marks[index]]])};
@@ -398,7 +398,7 @@ function showMatching(item, index, $) {
   else next.textContent = at + 1 === round.length ? (mode === 'exam' ? 'Entregar sin responder' : 'Ver resultado sin responder') : 'Siguiente sin responder';
   feedback.hidden = !checked;
   if (checked) {
-   feedback.className = ok ? 'good' : 'bad';
+   feedback.className = 'question-feedback ' + (ok ? 'good' : 'bad');
    feedback.textContent = (ok ? '¡Correcto! ' : 'Solución. ') + matchingSolution(item);
   }
   saveProgress();
@@ -483,7 +483,7 @@ function renderCard(index, $){
  }
  function reveal(op, selected){
   [...$('options').children].forEach((el,j)=>{el.classList.toggle('right',displayed[j].ok);el.classList.toggle('wrong',!displayed[j].ok&&j===selected);el.setAttribute('aria-pressed',String(j===selected))});
-  const correct=displayed.findIndex(x=>x.ok), f=$('feedback');f.className=op.ok?'good':'bad';f.hidden=false;
+  const correct=displayed.findIndex(x=>x.ok), f=$('feedback');f.className='question-feedback '+(op.ok?'good':'bad');f.hidden=false;
   f.textContent=(op.ok?'¡Correcto! ':'Incorrecto. ')+String.fromCharCode(65+correct)+') '+displayed[correct].t;
   if(item.note){const note=document.createElement('div');note.className='small';note.textContent='Nota del PDF (letras originales). '+item.note;f.append(note)}
   $('next').textContent=index+1===round.length?'Ver resultado':'Siguiente pregunta';$('next').hidden=false;

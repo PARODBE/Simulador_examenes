@@ -17,10 +17,9 @@ button,select{font:inherit;border:1px solid var(--line);color:var(--ink);backgro
 .row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}.spread{justify-content:space-between}.small{font-size:.875rem}.score{color:#17409c;background:var(--ice);padding:.35rem .7rem;border-radius:.4rem;font-weight:700}
 progress{width:100%;height:.65rem;accent-color:var(--blue);display:block;margin:.85rem 0 1.4rem}
 #options{display:grid;gap:.65rem;margin:1.2rem 0}.option{display:flex;text-align:left;gap:.8rem;align-items:baseline;font-weight:550;overflow-wrap:anywhere}.option:disabled{opacity:1}.option:not(:disabled):hover{background:var(--ice);border-color:#91abdd}
-.letter{flex:none;background:#eef3fb;border-radius:.35rem;padding:.12rem .45rem;font-weight:800}.right,#feedback.good{background:#e8f7ef;border-color:#6db28d;color:#165636}.wrong,#feedback.bad{background:#fff0ee;border-color:#d8847e;color:#822c24}
-#feedback{border:1px solid;border-radius:.65rem;padding:.8rem 1rem;margin:0 0 1rem;overflow-wrap:anywhere}
+.letter{flex:none;background:#eef3fb;border-radius:.35rem;padding:.12rem .45rem;font-weight:800}.right{background:#e8f7ef;border-color:#6db28d;color:#165636}.wrong{background:#fff0ee;border-color:#d8847e;color:#822c24}
 ul{padding-left:1.3rem;overflow-wrap:anywhere}li{margin:.25rem 0}.error{color:#a42e25}footer{margin-top:1rem;color:var(--sub);font-size:.875rem}
-textarea{width:100%; min-height:9rem; font:inherit; padding:.75rem; border:1px solid #90a4bf; border-radius:.6rem}fieldset{margin:1rem 0;border:1px solid #ccd7e5;border-radius:.65rem}input[type=number]{font:inherit;width:5rem}#feedback,.writtenReview{white-space:pre-wrap}button[aria-pressed=true]:not(.right):not(.wrong){outline:2px solid #1748c6;outline-offset:-2px}
+textarea{width:100%; min-height:9rem; font:inherit; padding:.75rem; border:1px solid #90a4bf; border-radius:.6rem}fieldset{margin:1rem 0;border:1px solid #ccd7e5;border-radius:.65rem}input[type=number]{font:inherit;width:5rem}.writtenReview{white-space:pre-wrap}button[aria-pressed=true]:not(.right):not(.wrong){outline:2px solid #1748c6;outline-offset:-2px}
 :root{--ink:#172a27;--sub:#4c645e;--line:#d5e0dc;--blue:#12614d;--ice:#e7f2ed;--paper:#fff;--mint:#d6f4dc}
 body{background:#f2f5f2}
 main,.topbar>div{max-width:73rem;padding-inline:clamp(1rem,4vw,2.4rem)}
@@ -121,7 +120,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 .question-number{margin:0 0 .4rem}
 .question-options{display:grid;gap:.65rem;margin:1.2rem 0}
 .question-body{max-width:76ch;line-height:1.65}
-.question-feedback{border:1px solid;border-radius:.65rem;padding:.8rem 1rem;margin:0 0 1rem;white-space:pre-wrap}
+.question-feedback{overflow-wrap:anywhere;border:1px solid var(--line);border-radius:.65rem;padding:.8rem 1rem;margin:0 0 1rem;white-space:pre-wrap}
 .question-feedback.good{background:#e8f7ef;border-color:#78b397;color:#165636}
 .question-feedback.bad{background:#fff0ee;border-color:#d8847e;color:#822c24}
 .page-tools{margin-bottom:1.25rem}.page-tools nav{margin-bottom:.75rem}
@@ -178,7 +177,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
  <div id="questionMatches" class="question-matches" aria-live="polite"></div>
 </div>
 <div class="question-page">
- <article id="primaryQuestion"><p id="primaryNumber" class="eyebrow question-number"></p><div id="questionPanel" class="question-panel"><h2 id="question" tabindex="-1"></h2><div id="questionBody" hidden></div><div id="options"></div></div><div id="feedback" role="status" hidden></div></article>
+ <article id="primaryQuestion"><p id="primaryNumber" class="eyebrow question-number"></p><div id="questionPanel" class="question-panel"><h2 id="question" tabindex="-1"></h2><div id="questionBody" hidden></div><div id="options"></div></div><div id="feedback" class="question-feedback" role="status" hidden></div></article>
  <article id="secondaryQuestion" hidden><p id="secondaryNumber" class="eyebrow question-number"></p><div class="question-panel"><h2 id="secondary-question"></h2><div id="secondary-questionBody" class="question-body" hidden></div><div id="secondary-options" class="question-options"></div></div><div id="secondary-feedback" class="question-feedback" role="status" hidden></div><button id="secondary-blank" type="button" hidden>Dejar en blanco</button><button id="secondary-next" type="button" hidden tabindex="-1" aria-hidden="true"></button></article>
  <article id="thirdQuestion" hidden><p id="thirdNumber" class="eyebrow question-number"></p><div class="question-panel"><h2 id="third-question"></h2><div id="third-questionBody" class="question-body" hidden></div><div id="third-options" class="question-options"></div></div><div id="third-feedback" class="question-feedback" role="status" hidden></div><button id="third-blank" type="button" hidden>Dejar en blanco</button><button id="third-next" type="button" hidden tabindex="-1" aria-hidden="true"></button></article>
  <article id="fourthQuestion" hidden><p id="fourthNumber" class="eyebrow question-number"></p><div class="question-panel"><h2 id="fourth-question"></h2><div id="fourth-questionBody" class="question-body" hidden></div><div id="fourth-options" class="question-options"></div></div><div id="fourth-feedback" class="question-feedback" role="status" hidden></div><button id="fourth-blank" type="button" hidden>Dejar en blanco</button><button id="fourth-next" type="button" hidden tabindex="-1" aria-hidden="true"></button></article>
@@ -191,4 +190,4 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <div class="row"><button id="again" class="primary">Nueva ronda</button><button id="retry">Repasar fallos</button><button id="repeatExam" hidden>Repetir este examen</button><button id="newExam" class="primary" hidden>Nuevo examen</button><button id="back">Volver al banco</button></div><details id="review" hidden style="margin-top:1rem"><summary>Ver corrección</summary><ol id="reviewItems"></ol></details>
 </section>
 <footer>Los PDFs se leen en tu navegador. No se envían a ningún servidor.</footer>
-</main><script src="./quiz.js?v=encabezados"></script><script src="./app.js?v=cinco-por-pagina"></script></body></html>
+</main><script src="./quiz.js?v=encabezados"></script><script src="./app.js?v=color-correccion"></script></body></html>

@@ -331,3 +331,13 @@ el('questionMatches').children[0].onclick();
 assert.equal(vm.runInContext('at',reboot),2);
 assert.equal(vm.runInContext('Boolean(marks[1])',reboot),true);
 console.log('Selección de varios PDF, cinco preguntas por página y búsqueda con respuestas conservadas: OK');
+
+vm.runInContext("delete saved.practice;begin(Array(5).fill(example[0]))",reboot);
+for (const prefix of ['', 'secondary-', 'third-', 'fourth-', 'fifth-']) {
+ const options=el(prefix+'options').children;
+ options.find(button=>button.children[1].textContent===example.questions[0].o.find(option=>option.ok).t).onclick();
+ assert.equal(el(prefix+'feedback').className,'question-feedback good');
+ options.find(button=>button.children[1].textContent===example.questions[0].o.find(option=>!option.ok).t).onclick();
+ assert.equal(el(prefix+'feedback').className,'question-feedback bad');
+}
+console.log('Recuadros verde y rojo en las cinco preguntas de la página: OK');
