@@ -52,7 +52,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 .option:not(:disabled):hover{border-color:#77a192}.resume{padding:.75rem;background:#e4efe8;border-radius:.65rem}
 @media(max-width:750px){.hero,.workspace{grid-template-columns:1fr}.hero{gap:1.4rem}.topbar span{display:none}}
 .exam-source{display:grid;gap:.3rem;max-width:24rem;margin-bottom:.75rem;font-weight:650;font-size:.92rem}.exam-source select{width:100%;min-width:0}.subjects{margin-top:1.2rem;padding:.75rem 1rem;background:var(--paper);border:1px solid var(--line);border-radius:.7rem}.subjects label{font-weight:650}.subjects select{max-width:100%;min-width:0}.matching-pair{display:grid;gap:.35rem}.matching-pair select{width:100%;min-width:0}.subjects .danger{color:#8f2f28}.subjects .danger:not(:disabled):hover{background:#fff0ee}#questionBody{max-width:76ch;color:var(--ink);font-size:clamp(1rem,1.8vw,1.08rem);line-height:1.65}#questionBody p{margin:.5rem 0 .8rem}#questionBody h3{margin:1rem 0 .3rem;font-size:1.05rem}#questionBody ul{margin:.35rem 0 1rem}.question-review-text{white-space:pre-line}
-#questionPanel:has(.option){
+.question-panel:has(.option){
  background:#edf5f5;
  border:1px solid #d5e6e5;
  border-left:3px solid #70a59c;
@@ -63,15 +63,15 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
  font-size:1rem;
  line-height:1.55;
 }
-#questionPanel:has(.option) #question{
+.question-panel:has(.option) h2{
  font-size:clamp(1rem,1.7vw,1.13rem);
  font-weight:500;
  letter-spacing:normal;
  line-height:1.5;
  margin:0 0 .85rem;
 }
-#questionPanel:has(.option) #options{gap:.15rem;margin:0}
-#questionPanel .option{
+.question-panel:has(.option) :is(#options,.question-options){gap:.15rem;margin:0}
+.question-panel .option{
  display:flex;
  align-items:baseline;
  gap:.62rem;
@@ -85,7 +85,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
  font-weight:400;
  line-height:1.45;
 }
-#questionPanel .option::before{
+.question-panel .option::before{
  content:"";
  display:block;
  flex:0 0 .9rem;
@@ -97,25 +97,38 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
  align-self:flex-start;
  margin-top:.26em;
 }
-#questionPanel .option:has(.letter)::before{border-radius:50%}
-#questionPanel .option[aria-pressed="true"]::before{
+.question-panel .option:has(.letter)::before{border-radius:50%}
+.question-panel .option[aria-pressed="true"]::before{
  background:currentColor;
  box-shadow:inset 0 0 0 2px #fff;
 }
-#questionPanel .option .letter{
+.question-panel .option .letter{
  background:transparent;
  padding:0;
  min-width:1.2em;
  text-transform:lowercase;
  font-weight:500;
 }
-#questionPanel .option .letter::after{content:"."}
-#questionPanel .option:not(:disabled):hover{background:#e2eeee;border-color:#accac4}
-#questionPanel .option[aria-pressed="true"]:not(.right):not(.wrong){background:#e2eeee}
-#questionPanel .option.right{background:#e8f7ef;border-color:#78b397;color:#165636}
-#questionPanel .option.wrong{background:#fff0ee;border-color:#d8847e;color:#822c24}
-#questionPanel .option:focus-visible{outline:2px solid #12614d;outline-offset:1px}
-@media(pointer:coarse){#questionPanel .option{min-height:44px}}
+.question-panel .option .letter::after{content:"."}
+.question-panel .option:not(:disabled):hover{background:#e2eeee;border-color:#accac4}
+.question-panel .option[aria-pressed="true"]:not(.right):not(.wrong){background:#e2eeee}
+.question-panel .option.right{background:#e8f7ef;border-color:#78b397;color:#165636}
+.question-panel .option.wrong{background:#fff0ee;border-color:#d8847e;color:#822c24}
+.question-panel .option:focus-visible{outline:2px solid #12614d;outline-offset:1px}
+@media(pointer:coarse){.question-panel .option{min-height:44px}}
+
+.question-page{display:flex;flex-direction:column;gap:1.15rem;margin-bottom:1.2rem}
+.question-number{margin:0 0 .4rem}
+.question-options{display:grid;gap:.65rem;margin:1.2rem 0}
+.question-body{max-width:76ch;line-height:1.65}
+.question-feedback{border:1px solid;border-radius:.65rem;padding:.8rem 1rem;margin:0 0 1rem;white-space:pre-wrap}
+.question-feedback.good{background:#e8f7ef;border-color:#78b397;color:#165636}
+.question-feedback.bad{background:#fff0ee;border-color:#d8847e;color:#822c24}
+.page-tools{margin-bottom:1.25rem}.page-tools nav{margin-bottom:.75rem}
+.question-matches{display:grid;gap:.35rem}.question-matches button{text-align:left}
+#searchQuestion{font:inherit;min-height:44px;padding:.45rem .65rem;border:1px solid var(--line);border-radius:.5rem}
+#secondary-next{display:none!important}
+.exam-source select[multiple]{min-height:6.25rem;padding:.25rem;font-weight:450}
 </style></head>
 <body><header class="topbar"><div><strong>Simulador de examen</strong><span>Biblioteca y práctica</span></div></header>
 <main>
@@ -141,13 +154,13 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <section class="card study">
 <span class="eyebrow">ESTUDIO</span><h2>Repasa a tu ritmo</h2>
 <p class="muted">Comprueba cada respuesta al instante. Las opciones se barajan en cada ronda.</p>
-<label class="exam-source">Preguntas de<select id="studySource"><option value="all">Todo el banco</option></select></label>
+<label class="exam-source">Preguntas de<select id="studySource" multiple size="4" aria-describedby="studySourceHelp"><option value="all">Todo el banco</option></select></label><p class="small muted" id="studySourceHelp">Mantén Ctrl (Windows) o ⌘ (Mac) para elegir varios cuestionarios.</p>
 <div class="row study-controls"><label>Preguntas <select id="length"><option value="all">Todas</option><option>10</option><option>20</option><option>30</option><option>60</option></select></label><button id="start" disabled>Estudiar test y enlaces</button><button id="startRandom" disabled>Estudiar aleatorio</button><button id="studyDevelopment" type="button" hidden>Estudiar desarrollo</button><button id="studyMistakes" disabled>Repasar fallos</button></div>
 </section>
 <section class="card exam-panel">
 <span class="eyebrow">SIMULACRO</span><h2>Configura tu examen</h2>
 <p class="muted">Las preguntas se mezclan en una sola ronda. La corrección aparece al entregar.</p>
-<label class="exam-source">Preguntas de<select id="examSource"><option value="all">Todo el banco</option></select></label>
+<label class="exam-source">Preguntas de<select id="examSource" multiple size="4" aria-describedby="examSourceHelp"><option value="all">Todo el banco</option></select></label><p class="small muted" id="examSourceHelp">Mantén Ctrl (Windows) o ⌘ (Mac) para elegir varios cuestionarios.</p>
 <div class="quantities"><label>Tipo test<input id="examTestCount" type="number" min="0" value="30"></label><label>Desarrollo<input id="examWrittenCount" type="number" min="0" value="0"></label></div>
 <p id="examHint" class="small muted" aria-live="polite"></p>
 <button id="exam" class="primary" disabled>Empezar examen</button>
@@ -159,13 +172,20 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <section class="card" id="test" hidden>
 <div class="row spread"><span class="eyebrow" id="count"></span><span class="score" id="score"></span></div>
 <progress id="progress" aria-label="Progreso del test"></progress>
-<div id="questionPanel"><h2 id="question" tabindex="-1"></h2><div id="questionBody" hidden></div><div id="options"></div></div>
-<div id="feedback" role="status" hidden></div>
-<div class="row spread"><button id="blank" hidden>Dejar en blanco</button><button id="previous" hidden>Pregunta anterior</button><button id="leave">Volver al banco</button><button id="next" class="primary" hidden>Siguiente pregunta</button></div>
+<div class="page-tools">
+ <nav class="row" aria-label="Páginas de preguntas"><button id="firstPage" type="button">Primera</button><button id="previousPage" type="button">Página anterior</button><span id="pageLabel" aria-live="polite"></span><button id="nextPage" type="button">Página siguiente</button><button id="lastPage" type="button">Última</button></nav>
+ <label class="exam-source">Buscar en esta ronda<input id="searchQuestion" type="search" placeholder="Número o texto de la pregunta"></label>
+ <div id="questionMatches" class="question-matches" aria-live="polite"></div>
+</div>
+<div class="question-page">
+ <article id="primaryQuestion"><p id="primaryNumber" class="eyebrow question-number"></p><div id="questionPanel" class="question-panel"><h2 id="question" tabindex="-1"></h2><div id="questionBody" hidden></div><div id="options"></div></div><div id="feedback" role="status" hidden></div></article>
+ <article id="secondaryQuestion" hidden><p id="secondaryNumber" class="eyebrow question-number"></p><div class="question-panel"><h2 id="secondary-question"></h2><div id="secondary-questionBody" class="question-body" hidden></div><div id="secondary-options" class="question-options"></div></div><div id="secondary-feedback" class="question-feedback" role="status" hidden></div><button id="secondary-blank" type="button" hidden>Dejar en blanco</button><button id="secondary-next" type="button" hidden tabindex="-1" aria-hidden="true"></button></article>
+</div>
+<div class="row spread"><button id="blank" hidden>Dejar en blanco</button><button id="previous">Pregunta anterior</button><button id="leave">Volver al banco</button><button id="finishRound" class="primary" hidden></button><button id="next" class="primary">Siguiente pregunta</button></div>
 </section>
 <section class="card" id="end" hidden>
 <p class="eyebrow">Resultado</p><h2 id="total" tabindex="-1"></h2><p class="muted" id="summary"></p>
 <div class="row"><button id="again" class="primary">Nueva ronda</button><button id="retry">Repasar fallos</button><button id="repeatExam" hidden>Repetir este examen</button><button id="newExam" class="primary" hidden>Nuevo examen</button><button id="back">Volver al banco</button></div><details id="review" hidden style="margin-top:1rem"><summary>Ver corrección</summary><ol id="reviewItems"></ol></details>
 </section>
 <footer>Los PDFs se leen en tu navegador. No se envían a ningún servidor.</footer>
-</main><script src="./quiz.js?v=encabezados"></script><script src="./app.js?v=lectura-desarrollo"></script></body></html>
+</main><script src="./quiz.js?v=encabezados"></script><script src="./app.js?v=paginas"></script></body></html>

@@ -57,6 +57,7 @@ function persistProgress(){
 }
 function saveProgress(){
  if(!round.length||at>=round.length||showingHistory)return;
+ refreshQuestionProgress();
  saved[mode]={round,at,...(mode==='practice'?{random:studyRandom}:{}),choices:round.map((q,i)=>marks[i]?.kind ? marks[i] : marks[i] ? q.displayed.indexOf(marks[i]) : marks[i]===null?-2:-1)};
  persistProgress();syncResume();
 }
@@ -68,6 +69,7 @@ function syncResume(){
  }
 }
 function resume(type){
+ resetQuestionSearch();
  const entry=saved[type];if(!entry||busy)return;
  mode=type;studyRandom=type==='practice'&&Boolean(entry.random);showingHistory=false;round=entry.round.map(withStudyModel);at=entry.at;
  marks=entry.choices.map((choice,i)=>choice&&typeof choice==='object'?choice:choice>=0?round[i].displayed[choice]:choice===-2?null:undefined);
@@ -152,6 +154,7 @@ async function ingest(files){
  finally{busy=false;update()}
 }
 function begin(pool,count=pool.length,random=false){
+ resetQuestionSearch();
  if(!pool.length||!count)return;
  if(saved.practice&&!confirm('Hay una sesión de estudio pendiente. ¿Quieres sustituirla por una nueva?'))return;
  const last = saved.studyShuffle || {options:{},questions:[]};
@@ -197,28 +200,32 @@ function full(random=false){
 function questionSources(question){
  return question.sources || (question.source ? [question.source] : []);
 }
+function selectedSources(select) {
+ const selected = Array.from(select.selectedOptions || [], option => option.value);
+ return (selected.length ? selected : [select.value]).filter(value => value.startsWith('pdf:'));
+}
 function syncPdfSources(){
  const names = [...new Set(bank.flatMap(questionSources))];
  const entries = [['all', 'Todo el banco'], ...names.map(name => ['pdf:' + name, name])];
  for (const id of ['studySource', 'examSource']) {
   const select = $(id);
-  const current = select.value;
+  const current = new Set(selectedSources(select));
+  const hasSelection = entries.some(([value]) => current.has(value));
   select.replaceChildren();
   for (const [value, label] of entries) {
    const option = document.createElement('option');
    option.value = value;
    option.textContent = label;
+   option.selected = hasSelection ? current.has(value) : value === 'all';
    select.append(option);
   }
-  select.value = entries.some(([value]) => value === current) ? current : 'all';
+  if (!hasSelection) select.value = 'all';
   select.disabled = busy || !names.length;
  }
 }
 function questionsFrom(id){
- const value = $(id).value;
- if (!value.startsWith('pdf:')) return bank;
- const source = value.slice(4);
- return bank.filter(question => questionSources(question).includes(source));
+ const sources = new Set(selectedSources($(id)).map(value => value.slice(4)));
+ return sources.size ? bank.filter(question => questionSources(question).some(source => sources.has(source))) : bank;
 }
 function examPools(){
  const pool = questionsFrom('examSource');
@@ -234,6 +241,7 @@ function examCounts(){
  return Number.isInteger(t)&&Number.isInteger(w)&&t>=(tests.length?1:0)&&w>=(written.length?1:0)&&t<=tests.length&&w<=written.length&&t+w>0?[t,w]:null;
 }
 function startExam(repeat){
+ resetQuestionSearch();
  if(saved.exam&&!confirm('Hay un examen pendiente. ¿Quieres sustituirlo?'))return;
  if(!repeat){
   const counts=examCounts();if(!counts){update();return}
@@ -291,11 +299,12 @@ function recount(){
  hits=marks.filter(op=>op?.ok).length;
  wrong=round.filter((q,i)=>q.kind!=='written'&&marks[i]&&!marks[i].ok);
 }
-function showSpecial(item){
- const written=item.kind==='written', prior=marks[at], f=$('feedback'), next=$('next'), host=$('options'), model=item.model;
+function showSpecial(item, index, $){
+ let answered;
+ const written=item.kind==='written', prior=marks[index], f=$('feedback'), next=$('next'), host=$('options'), model=item.model;
  $('blank').hidden=true;
  const setNext=()=>{
-  next.textContent=at+1===round.length?(mode==='exam'?'Entregar examen':'Ver resultado'):'Siguiente pregunta';
+  next.textContent=index+1===round.length?(mode==='exam'?'Entregar examen':'Ver resultado'):'Siguiente pregunta';
  };
  if(written){
   const area=document.createElement('textarea');area.setAttribute('aria-label','Tu respuesta de desarrollo');
@@ -306,15 +315,15 @@ function showSpecial(item){
    const button=document.createElement('button');button.textContent='Comprobar con la respuesta modelo';if(model)host.append(button);
    if(prior?.revealed)reveal();else if(prior&&!model)setNext();
    area.oninput=()=>{
-    marks[at]=area.value.trim()?{kind:'written',t:area.value,revealed:!f.hidden}:null;
-    answered=!!marks[at];if(answered&&!model)setNext();saveProgress();
+    marks[index]=area.value.trim()?{kind:'written',t:area.value,revealed:!f.hidden}:null;
+    answered=!!marks[index];if(answered&&!model)setNext();saveProgress();
    };
-   button.onclick=()=>{reveal();if(marks[at])marks[at].revealed=true;saveProgress()};
+   button.onclick=()=>{reveal();if(marks[index])marks[index].revealed=true;saveProgress()};
   }else{
    if(answered)setNext();
    area.oninput=()=>{
-    marks[at]=area.value.trim()?{kind:'written',t:area.value}:null;
-    answered=!!marks[at];if(answered)setNext();else next.textContent=at+1===round.length?'Entregar sin responder':'Siguiente sin responder';saveProgress();
+    marks[index]=area.value.trim()?{kind:'written',t:area.value}:null;
+    answered=!!marks[index];if(answered)setNext();else next.textContent=index+1===round.length?'Entregar sin responder':'Siguiente sin responder';saveProgress();
    };
   }
   return;
@@ -338,21 +347,22 @@ function showSpecial(item){
   });
   const indices=[...selected];
   const ok=list.every((op,i)=>op.ok===selected.has(i));
-  marks[at]=indices.length?{kind:'multi',indices,t:indices.map(i=>list[i].t).join(' · '),ok,checked}:null;
+  marks[index]=indices.length?{kind:'multi',indices,t:indices.map(i=>list[i].t).join(' · '),ok,checked}:null;
   answered=indices.length>0;recount();submit.disabled=!answered;
-  if(answered)setNext();else next.textContent=at+1===round.length?(mode==='exam'?'Entregar sin responder':'Ver resultado sin responder'):'Siguiente sin responder';
+  if(answered)setNext();else next.textContent=index+1===round.length?(mode==='exam'?'Entregar sin responder':'Ver resultado sin responder'):'Siguiente sin responder';
   f.hidden=!checked;
   if(checked){f.className=ok?'good':'bad';f.textContent=(ok?'¡Correcto! ':'Incorrecto. ')+list.filter(op=>op.ok).map(op=>op.t).join(' · ')}
   saveProgress();
  }
- submit.onclick=()=>{checked=true;refresh();remember([[item,marks[at]]])};
+ submit.onclick=()=>{checked=true;refresh();remember([[item,marks[index]]])};
  refresh();
 }
 function matchingSolution(item) {
  return item.prompts.map((prompt, index) => (index + 1) + '. ' + item.o[prompt.answer].t).join(' · ');
 }
-function showMatching(item) {
- const prior = marks[at], feedback = $('feedback'), next = $('next'), host = $('options');
+function showMatching(item, index, $) {
+ let answered;
+ const prior = marks[index], feedback = $('feedback'), next = $('next'), host = $('options');
  $('blank').hidden = true;
  const selects = item.prompts.map((prompt, index) => {
   const label = document.createElement('label');
@@ -382,7 +392,7 @@ function showMatching(item) {
   check.disabled = used.size !== selects.length;
   const ok = item.prompts.every((prompt, index) => choices[index] === String(prompt.answer));
   const summary = choices.map((choice, index) => (index + 1) + '. ' + (choice === '' ? 'En blanco' : item.o[Number(choice)].t)).join(' · ');
-  marks[at] = answered ? {kind:'matching',choices,ok,t:summary,checked} : null;
+  marks[index] = answered ? {kind:'matching',choices,ok,t:summary,checked} : null;
   recount();
   if (answered) next.textContent = at + 1 === round.length ? (mode === 'exam' ? 'Entregar examen' : 'Ver resultado') : 'Siguiente pregunta';
   else next.textContent = at + 1 === round.length ? (mode === 'exam' ? 'Entregar sin responder' : 'Ver resultado sin responder') : 'Siguiente sin responder';
@@ -394,10 +404,10 @@ function showMatching(item) {
   saveProgress();
  }
  selects.forEach(select => { select.onchange = () => saveMatching(false); });
- check.onclick = () => { saveMatching(true); remember([[item,marks[at]]]); };
+ check.onclick = () => { saveMatching(true); remember([[item,marks[index]]]); };
  saveMatching(Boolean(prior?.checked));
 }
-function renderQuestionText(item) {
+function renderQuestionText(item, $) {
  const heading = $('question');
  const body = $('questionBody');
  body.replaceChildren();
@@ -450,54 +460,127 @@ function renderQuestionText(item) {
  flush();
  if (list) body.append(list);
 }
-function showQuestion(){
- answered=false;const item=round[at];$('count').textContent='Pregunta '+(at+1)+' de '+round.length;
- $('score').textContent=mode==='exam'?'Modo examen':item.kind==='written'?'Desarrollo':hits+' aciertos';$('progress').max=round.length;$('progress').value=at;
- renderQuestionText(item);$('options').replaceChildren();$('feedback').hidden=$('next').hidden=true;
+function renderCard(index, $){
+ const item = round[index];
+ renderQuestionText(item, $);$('options').replaceChildren();$('feedback').hidden=$('next').hidden=true;
  $('next').hidden=false;
- $('next').textContent=at+1===round.length?(mode==='exam'?'Entregar sin responder':'Ver resultado sin responder'):'Siguiente sin responder';
+ $('next').textContent=index+1===round.length?(mode==='exam'?'Entregar sin responder':'Ver resultado sin responder'):'Siguiente sin responder';
  const displayed=item.displayed||options(item.o);
  $('previous').hidden=false;$('previous').disabled=at===0;
- if(item.kind==='matching'){showMatching(item);$('question').focus();return}
- if(item.kind==='written'||item.kind==='multi'){showSpecial(item);saveProgress();$('question').focus();return}
- const prior=marks[at];
+ if(item.kind==='matching'){showMatching(item,index,$);return}
+ if(item.kind==='written'||item.kind==='multi'){showSpecial(item,index,$);return}
+ const prior=marks[index];
  $('blank').hidden=mode!=='exam'||!prior;
- $('blank').onclick=()=>{marks[at]=null;recount();showQuestion()};
+ $('blank').onclick=()=>{marks[index]=null;recount();renderCard(index,$);refreshQuestionProgress()};
  function lockExam(selected){
-  $('progress').value=at+1;
+  $('progress').value=index+1;
   $('blank').hidden=false;
   [...$('options').children].forEach((el,j)=>{
    el.setAttribute('aria-pressed',String(j===selected));
    el.style.outline=j===selected?'2px solid #1748c6':'';
   });
-  $('next').textContent=at+1===round.length?'Entregar examen':'Siguiente pregunta';$('next').hidden=false;
+  $('next').textContent=index+1===round.length?'Entregar examen':'Siguiente pregunta';$('next').hidden=false;
  }
  function reveal(op, selected){
   [...$('options').children].forEach((el,j)=>{el.classList.toggle('right',displayed[j].ok);el.classList.toggle('wrong',!displayed[j].ok&&j===selected);el.setAttribute('aria-pressed',String(j===selected))});
   const correct=displayed.findIndex(x=>x.ok), f=$('feedback');f.className=op.ok?'good':'bad';f.hidden=false;
   f.textContent=(op.ok?'¡Correcto! ':'Incorrecto. ')+String.fromCharCode(65+correct)+') '+displayed[correct].t;
   if(item.note){const note=document.createElement('div');note.className='small';note.textContent='Nota del PDF (letras originales). '+item.note;f.append(note)}
-  $('next').textContent=at+1===round.length?'Ver resultado':'Siguiente pregunta';$('next').hidden=false;
+  $('next').textContent=index+1===round.length?'Ver resultado':'Siguiente pregunta';$('next').hidden=false;
  }
  displayed.forEach((op,i)=>{
   const b=document.createElement('button');b.className='option';const letter=document.createElement('span');letter.className='letter';letter.textContent=String.fromCharCode(65+i);
   const label=document.createElement('span');label.textContent=op.t;b.append(letter,label);$('options').append(b);
   b.onclick=()=>{
-   answered=true;marks[at]=op;recount();
+   marks[index]=op;recount();
 
    if(mode==='exam'){
-    marks[at]=op;lockExam(i);saveProgress();$('next').focus();return;
+    marks[index]=op;lockExam(i);saveProgress();return;
    }
-   $('score').textContent=hits+' aciertos';$('progress').value=at+1;
-   marks[at]=op;remember([[item,op]]);saveProgress();reveal(op,i);$('next').focus();
+   $('score').textContent=hits+' aciertos';$('progress').value=index+1;
+   marks[index]=op;remember([[item,op]]);saveProgress();reveal(op,i);
   };
  });
- if(prior){answered=true;if(mode==='exam')lockExam(displayed.indexOf(prior));else reveal(prior,displayed.indexOf(prior));}
+ if(prior){if(mode==='exam')lockExam(displayed.indexOf(prior));else reveal(prior,displayed.indexOf(prior));}
  saveProgress();
- $('question').focus()
+
 }
-$('previous').onclick=()=>{if(at>0){at--;showQuestion()}};
-$('next').onclick=()=>{if(!answered)marks[at]=null;else if(mode==='practice'&&['multi','matching'].includes(round[at].kind))remember([[round[at],marks[at]]]);if(++at<round.length){showQuestion();return}finish()};
+
+const questionsPerPage = 2;
+function refreshQuestionProgress() {
+ $('progress').value = marks.filter(Boolean).length;
+ $('score').textContent = mode === 'exam' ? 'Modo examen' : round.every(q => q.kind === 'written') ? 'Desarrollo' : hits + ' aciertos';
+}
+function showQuestion() {
+ const page = Math.floor(at / questionsPerPage);
+ const first = page * questionsPerPage;
+ const other = first === at ? at + 1 : first;
+ const last = Math.ceil(round.length / questionsPerPage) - 1;
+ $('count').textContent = 'Pregunta ' + (at + 1) + ' de ' + round.length;
+ $('pageLabel').textContent = 'Página ' + (page + 1) + ' de ' + (last + 1);
+ $('firstPage').disabled = $('previousPage').disabled = page === 0;
+ $('lastPage').disabled = $('nextPage').disabled = page === last;
+ $('finishRound').hidden = page !== last || at === round.length-1;
+ $('finishRound').textContent = mode === 'exam' ? 'Entregar examen' : 'Ver resultado';
+ $('previous').disabled=at===0;
+ $('progress').max=round.length;
+ $('primaryQuestion').style.order = at === first ? '0' : '1';
+ $('secondaryQuestion').style.order = at === first ? '1' : '0';
+ $('primaryNumber').textContent = 'Pregunta ' + (at + 1);
+ $('secondaryQuestion').hidden = other >= round.length;
+ if (other < round.length) {
+  $('secondaryNumber').textContent = 'Pregunta ' + (other + 1);
+  renderCard(other, id => ['question','questionBody','options','feedback','blank','next'].includes(id) ? $('secondary-' + id) : $(id));
+ }
+ renderCard(at,$);
+ refreshQuestionProgress();
+ saveProgress();
+ $('question').focus();
+}
+function goToQuestion(index) {
+ if (index < 0 || index >= round.length) return;
+ if (mode === 'practice' && ['multi','matching'].includes(round[at].kind)) remember([[round[at], marks[at]]]);
+ at = index;
+ showQuestion();
+}
+function submitRound(){
+ marks = round.map((question,index) => marks[index] ?? null);
+ if (mode === 'practice') remember(round.map((question,index) => [question,marks[index]]));
+ recount();
+ finish();
+}
+$('previous').onclick=()=>goToQuestion(at - 1);
+$('next').onclick=()=>{if(at + 1 < round.length) goToQuestion(at + 1);else submitRound()};
+$('firstPage').onclick=()=>goToQuestion(0);
+$('previousPage').onclick=()=>goToQuestion((Math.floor(at/questionsPerPage)-1)*questionsPerPage);
+$('nextPage').onclick=()=>goToQuestion((Math.floor(at/questionsPerPage)+1)*questionsPerPage);
+$('lastPage').onclick=()=>goToQuestion(Math.floor((round.length-1)/questionsPerPage)*questionsPerPage);
+$('finishRound').onclick=submitRound;
+function resetQuestionSearch(){
+ $('searchQuestion').value='';$('questionMatches').replaceChildren();
+}
+const searchText = value => value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
+$('searchQuestion').oninput = () => {
+ const query = searchText($('searchQuestion').value);
+ const results = $('questionMatches');
+ results.replaceChildren();
+ if (!query) return;
+ const found = round.flatMap((question,index) => {
+  const searchable = [question.q,...question.o.map(option=>option.t),...(question.prompts||[]).map(prompt=>prompt.text)].join(' ');
+  return String(index+1)===query || searchText(searchable).includes(query) ? [{question,index}] : [];
+ });
+ if (!found.length) {results.textContent = 'No se encontraron preguntas.';return}
+ for (const {question,index} of found.slice(0,20)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = (index+1) + '. ' + question.q.replace(/\s+/g,' ').slice(0,115);
+  button.onclick = () => { $('searchQuestion').value='';results.replaceChildren();goToQuestion(index); };
+  results.append(button);
+ }
+ if (found.length>20) {
+  const hint=document.createElement('p');hint.textContent='Mostrando 20 de '+found.length+' resultados. Afina la búsqueda para ver más.';results.append(hint);
+ }
+};
 $('exam').onclick=$('newExam').onclick=()=>startExam(false);
 $('repeatExam').onclick=()=>startExam(true);
 $('start').onclick=()=>full(false);
