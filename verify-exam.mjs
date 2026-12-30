@@ -341,3 +341,17 @@ for (const prefix of ['', 'secondary-', 'third-', 'fourth-', 'fifth-']) {
  assert.equal(el(prefix+'feedback').className,'question-feedback bad');
 }
 console.log('Recuadros verde y rojo en las cinco preguntas de la página: OK');
+
+vm.runInContext("delete saved.practice;begin(Array(7).fill(example[0]))",reboot);
+assert.equal(el('firstPageBottom').disabled,true);
+el('nextPageBottom').onclick();
+assert.equal(el('pageLabelBottom').textContent,'Página 2 de 2');
+assert.equal(el('nextPageBottom').disabled,true);
+assert.equal(el('finishRound').hidden,false);
+el('firstPageBottom').onclick();
+assert.equal(el('pageLabelBottom').textContent,'Página 1 de 2');
+assert.equal(el('finishRound').hidden,true);
+el('lastPageBottom').onclick();
+el('finishRound').onclick();
+assert.match(el('total').textContent,/7 en blanco/);
+console.log('Navegación inferior sincronizada y resultado accesible en la última página: OK');

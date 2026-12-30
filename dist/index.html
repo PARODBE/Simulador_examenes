@@ -128,7 +128,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 #searchQuestion{font:inherit;min-height:44px;padding:.45rem .65rem;border:1px solid var(--line);border-radius:.5rem}
 #secondary-next,#third-next,#fourth-next,#fifth-next{display:none!important}
 .exam-source select[multiple]{min-height:6.25rem;padding:.25rem;font-weight:450}
-</style></head>
+.page-tools-bottom{padding-top:.85rem;border-top:1px solid var(--line)}#previous,#next{display:none!important}</style></head>
 <body><header class="topbar"><div><strong>Simulador de examen</strong><span>Biblioteca y práctica</span></div></header>
 <main>
 <section id="setup" aria-label="Panel del simulador">
@@ -183,6 +183,7 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
  <article id="fourthQuestion" hidden><p id="fourthNumber" class="eyebrow question-number"></p><div class="question-panel"><h2 id="fourth-question"></h2><div id="fourth-questionBody" class="question-body" hidden></div><div id="fourth-options" class="question-options"></div></div><div id="fourth-feedback" class="question-feedback" role="status" hidden></div><button id="fourth-blank" type="button" hidden>Dejar en blanco</button><button id="fourth-next" type="button" hidden tabindex="-1" aria-hidden="true"></button></article>
  <article id="fifthQuestion" hidden><p id="fifthNumber" class="eyebrow question-number"></p><div class="question-panel"><h2 id="fifth-question"></h2><div id="fifth-questionBody" class="question-body" hidden></div><div id="fifth-options" class="question-options"></div></div><div id="fifth-feedback" class="question-feedback" role="status" hidden></div><button id="fifth-blank" type="button" hidden>Dejar en blanco</button><button id="fifth-next" type="button" hidden tabindex="-1" aria-hidden="true"></button></article>
 </div>
+<div class="page-tools page-tools-bottom"><nav class="row" aria-label="Páginas de preguntas al final de la página"><button id="firstPageBottom" type="button">Primera</button><button id="previousPageBottom" type="button">Página anterior</button><span id="pageLabelBottom" aria-live="polite"></span><button id="nextPageBottom" type="button">Página siguiente</button><button id="lastPageBottom" type="button">Última</button></nav></div>
 <div class="row spread"><button id="blank" hidden>Dejar en blanco</button><button id="previous">Pregunta anterior</button><button id="leave">Volver al banco</button><button id="finishRound" class="primary" hidden></button><button id="next" class="primary">Siguiente pregunta</button></div>
 </section>
 <section class="card" id="end" hidden>
@@ -190,4 +191,4 @@ summary{cursor:pointer;font-weight:650}details{border-top:1px solid var(--line);
 <div class="row"><button id="again" class="primary">Nueva ronda</button><button id="retry">Repasar fallos</button><button id="repeatExam" hidden>Repetir este examen</button><button id="newExam" class="primary" hidden>Nuevo examen</button><button id="back">Volver al banco</button></div><details id="review" hidden style="margin-top:1rem"><summary>Ver corrección</summary><ol id="reviewItems"></ol></details>
 </section>
 <footer>Los PDFs se leen en tu navegador. No se envían a ningún servidor.</footer>
-</main><script src="./quiz.js?v=encabezados"></script><script src="./app.js?v=color-correccion"></script></body></html>
+</main><script src="./quiz.js?v=encabezados"></script><script src="./app.js?v=navegacion-inferior"></script></body></html>

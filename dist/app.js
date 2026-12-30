@@ -518,10 +518,13 @@ function showQuestion() {
  const first = page * questionsPerPage;
  const last = Math.ceil(round.length / questionsPerPage) - 1;
  $('count').textContent = 'Pregunta ' + (at + 1) + ' de ' + round.length;
- $('pageLabel').textContent = 'Página ' + (page + 1) + ' de ' + (last + 1);
- $('firstPage').disabled = $('previousPage').disabled = page === 0;
- $('lastPage').disabled = $('nextPage').disabled = page === last;
- $('finishRound').hidden = page !== last || at === round.length-1;
+ const pageText = 'Página ' + (page + 1) + ' de ' + (last + 1);
+ for (const suffix of ['', 'Bottom']) {
+  $('pageLabel' + suffix).textContent = pageText;
+  $('firstPage' + suffix).disabled = $('previousPage' + suffix).disabled = page === 0;
+  $('lastPage' + suffix).disabled = $('nextPage' + suffix).disabled = page === last;
+ }
+ $('finishRound').hidden = page !== last;
  $('finishRound').textContent = mode === 'exam' ? 'Entregar examen' : 'Ver resultado';
  $('previous').disabled=at===0;
  $('progress').max=round.length;
@@ -559,10 +562,12 @@ function submitRound(){
 }
 $('previous').onclick=()=>goToQuestion(at - 1);
 $('next').onclick=()=>{if(at + 1 < round.length) goToQuestion(at + 1);else submitRound()};
-$('firstPage').onclick=()=>goToQuestion(0);
-$('previousPage').onclick=()=>goToQuestion((Math.floor(at/questionsPerPage)-1)*questionsPerPage);
-$('nextPage').onclick=()=>goToQuestion((Math.floor(at/questionsPerPage)+1)*questionsPerPage);
-$('lastPage').onclick=()=>goToQuestion(Math.floor((round.length-1)/questionsPerPage)*questionsPerPage);
+for (const suffix of ['', 'Bottom']) {
+ $('firstPage' + suffix).onclick = () => goToQuestion(0);
+ $('previousPage' + suffix).onclick = () => goToQuestion((Math.floor(at/questionsPerPage)-1)*questionsPerPage);
+ $('nextPage' + suffix).onclick = () => goToQuestion((Math.floor(at/questionsPerPage)+1)*questionsPerPage);
+ $('lastPage' + suffix).onclick = () => goToQuestion(Math.floor((round.length-1)/questionsPerPage)*questionsPerPage);
+}
 $('finishRound').onclick=submitRound;
 function resetQuestionSearch(){
  $('searchQuestion').value='';$('questionMatches').replaceChildren();
