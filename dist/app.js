@@ -506,8 +506,24 @@ function renderCard(index, $){
 
 }
 
-const pageCardPrefixes = ['secondary', 'third', 'fourth', 'fifth'];
-const questionsPerPage = 1 + pageCardPrefixes.length;
+const pageCardPrefixes = ['secondary','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
+const pageSizes = [1,2,5,10];
+const pageSizeKey = baseKey + ':page-size';
+const pageSizeControl = $('pageSize');
+const savedPageSize = readStored(pageSizeKey,5);
+let questionsPerPage = pageSizes.includes(savedPageSize) ? savedPageSize : 5;
+pageSizeControl.value = String(questionsPerPage);
+pageSizeControl.onchange = () => {
+ const chosen = Number(pageSizeControl.value);
+ if (!pageSizes.includes(chosen)) return;
+ questionsPerPage = chosen;
+ try { localStorage.setItem(pageSizeKey,JSON.stringify(chosen)); }
+ catch { $('storage').hidden = false; }
+ if (at < round.length) {
+  showQuestion();
+  pageSizeControl.focus();
+ }
+};
 const cardControls = new Set(['question','questionBody','options','feedback','blank','next']);
 function refreshQuestionProgress() {
  $('progress').value = marks.filter(Boolean).length;
