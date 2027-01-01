@@ -205,7 +205,12 @@ function selectedSources(select) {
  return (selected.length ? selected : [select.value]).filter(value => value.startsWith('pdf:'));
 }
 function syncPdfSources(){
- const names = [...new Set(bank.flatMap(questionSources))];
+ const counts = new Map();
+ for (const question of bank) {
+  for (const name of new Set(questionSources(question))) counts.set(name, (counts.get(name) || 0) + 1);
+ }
+ const names = [...counts.keys()];
+ syncRemovePdfs(counts);
  const entries = [['all', 'Todo el banco'], ...names.map(name => ['pdf:' + name, name])];
  for (const id of ['studySource', 'examSource']) {
   const select = $(id);
@@ -223,6 +228,47 @@ function syncPdfSources(){
   select.disabled = busy || !names.length;
  }
 }
+function syncRemovePdfs(counts) {
+ const list = $('removePdfList');
+ list.replaceChildren();
+ $('removePdfs').hidden = !counts.size;
+ if (!counts.size) $('removePdfs').open = false;
+ for (const [name, count] of counts) {
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.value = name;
+  input.disabled = busy;
+  label.append(input, name + ' · ' + count + (count === 1 ? ' pregunta' : ' preguntas'));
+  list.append(label);
+ }
+ $('removeSelectedPdfs').disabled = true;
+}
+
+$('removePdfList').onchange = () => {
+ $('removeSelectedPdfs').disabled = busy || !$('removePdfList').querySelector('input:checked');
+};
+
+$('removeSelectedPdfs').onclick = () => {
+ if (busy) return;
+ const names = new Set(Array.from($('removePdfList').querySelectorAll('input:checked'), input => input.value));
+ const remaining = bank.filter(question => !questionSources(question).some(name => names.has(name)));
+ const count = bank.length - remaining.length;
+ if (!count || !confirm('¿Quitar del banco las preguntas de estos PDFs?\n\n' + [...names].join('\n') +
+  '\n\nPreguntas que se quitarán: ' + count + '. Se conservarán el historial y las sesiones pendientes.')) return;
+ try {
+  localStorage.setItem(key, JSON.stringify(remaining));
+ } catch {
+  alert('No se pudo guardar el banco tras eliminar los PDFs.');
+  return;
+ }
+ bank = remaining;
+ $('removePdfs').open = false;
+ report('PDFs eliminados del banco: ' + [...names].join(', ') + '.', false);
+ renderSubjects();
+ update();
+};
+
 function questionsFrom(id){
  const sources = new Set(selectedSources($(id)).map(value => value.slice(4)));
  return sources.size ? bank.filter(question => questionSources(question).some(source => sources.has(source))) : bank;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const ids=new Map();
 class El{
  style={}; children=[]; options=[]; selectedOptions=[]; value='all'; classList={add(){},toggle(){}};
- append(...nodes){this.children.push(...nodes)} replaceChildren(){this.children=[]}
+ prepend(...nodes){this.children.unshift(...nodes)} append(...nodes){this.children.push(...nodes)} replaceChildren(){this.children=[]}
  addEventListener(){} setAttribute(){} focus(){}
 }
 const el=id=>{if(!ids.has(id))ids.set(id,new El());return ids.get(id)};
@@ -371,3 +371,31 @@ el('firstPage').onclick();
 assert.equal(el('feedback').hidden,false);
 assert.ok(vm.runInContext('Boolean(marks[0])',reboot));
 console.log('Tamaño de página configurable, persistente y con respuestas conservadas: OK');
+
+vm.runInContext(`
+ bank = [
+  {...example[0],source:'A.pdf',sources:['A.pdf']},
+  {...example[0],source:'B.pdf',sources:['B.pdf']},
+  {...example[0],source:'C.pdf',sources:['C.pdf']}
+ ];
+ update();
+`,reboot);
+const pdfCheckboxes = el('removePdfList').children.map(label => label.children[0]);
+assert.deepEqual(pdfCheckboxes.map(input => input.value), ['A.pdf','B.pdf','C.pdf']);
+pdfCheckboxes[0].checked = pdfCheckboxes[2].checked = true;
+el('removePdfList').querySelectorAll = () => pdfCheckboxes.filter(input => input.checked);
+el('removePdfList').querySelector = () => el('removePdfList').querySelectorAll()[0];
+el('removePdfList').onchange();
+assert.equal(el('removeSelectedPdfs').disabled,false);
+const activeBankKey = vm.runInContext('key',reboot);
+const previousStorage = new Map(persisted);
+reboot.confirm = () => false;
+el('removeSelectedPdfs').onclick();
+assert.deepEqual(persisted,previousStorage);
+reboot.confirm = () => true;
+el('removeSelectedPdfs').onclick();
+assert.deepEqual(JSON.parse(persisted.get(activeBankKey)).map(q => q.source),['B.pdf']);
+assert.deepEqual(el('studySource').children.map(option => option.value),['all','pdf:B.pdf']);
+previousStorage.set(activeBankKey,persisted.get(activeBankKey));
+assert.deepEqual(persisted,previousStorage);
+console.log('Selective PDF deletion, cancellation and preservation of other stored data: OK');
