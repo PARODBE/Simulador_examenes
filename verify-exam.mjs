@@ -388,6 +388,12 @@ el('removePdfList').querySelector = () => el('removePdfList').querySelectorAll()
 el('removePdfList').onchange();
 assert.equal(el('removeSelectedPdfs').disabled,false);
 const activeBankKey = vm.runInContext('key',reboot);
+const activeProgressKey = vm.runInContext('progressKey',reboot);
+vm.runInContext(`
+ saved.practice = {round:bank,at:0,choices:[1,0,-1]};
+ saved.exam = {round:bank,at:0,choices:[1,0,-1]};
+ persistProgress();
+`,reboot);
 const previousStorage = new Map(persisted);
 reboot.confirm = () => false;
 el('removeSelectedPdfs').onclick();
@@ -396,6 +402,22 @@ reboot.confirm = () => true;
 el('removeSelectedPdfs').onclick();
 assert.deepEqual(JSON.parse(persisted.get(activeBankKey)).map(q => q.source),['B.pdf']);
 assert.deepEqual(el('studySource').children.map(option => option.value),['all','pdf:B.pdf']);
+const adjusted = JSON.parse(persisted.get(activeProgressKey));
+assert.deepEqual(adjusted.practice.round.map(q => q.source),['B.pdf']);
+assert.deepEqual(adjusted.practice.choices,[0]);
+assert.equal(adjusted.practice.at,0);
+assert.equal(adjusted.exam,undefined);
 previousStorage.set(activeBankKey,persisted.get(activeBankKey));
+previousStorage.set(activeProgressKey,persisted.get(activeProgressKey));
 assert.deepEqual(persisted,previousStorage);
 console.log('Selective PDF deletion, cancellation and preservation of other stored data: OK');
+
+persisted.set(activeProgressKey,JSON.stringify({
+ practice:{round:[{source:'A.pdf'}],at:0,choices:[0]},
+ exam:{round:[{source:'B.pdf'}],at:0,choices:[-1]}
+}));
+vm.runInContext('loadSubject(activeSubject);update()',reboot);
+assert.equal(el('resumePractice').hidden,true);
+assert.equal(el('resumeExam').hidden,false);
+assert.equal(JSON.parse(persisted.get(activeProgressKey)).practice,undefined);
+console.log('Resumption drops deleted PDFs on removal and reload: OK');

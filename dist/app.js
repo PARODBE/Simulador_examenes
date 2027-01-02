@@ -36,6 +36,7 @@ function loadSubject(id) {
  });
  history = readStored(historyKey, []);
  saved = readStored(progressKey, {});
+ reconcileSavedSessions();
  mistakes = new Set(readStored(mistakeKey, []));
  resetAttempt();
  try {
@@ -54,6 +55,35 @@ function resetAttempt() {
 
 function persistProgress(){
  try{localStorage.setItem(progressKey,JSON.stringify(saved))}catch{$('storage').hidden=false}
+}
+function reconcileSavedSessions(){
+ const sources = new Set(bank.flatMap(questionSources));
+ const stillInBank = question => {
+  const names = questionSources(question);
+  return !names.length || names.some(name => sources.has(name));
+ };
+ let changed = false;
+ const practice = saved.practice;
+ if (practice && !practice.round.every(stillInBank)) {
+  const remaining = practice.round.map((question,index) => ({question,index})).filter(({question}) => stillInBank(question));
+  if (remaining.length) {
+   const nextIndex = remaining.findIndex(({index}) => index >= practice.at);
+   saved.practice = {
+    ...practice,
+    round: remaining.map(({question}) => question),
+    choices: remaining.map(({index}) => practice.choices[index]),
+    at: nextIndex < 0 ? remaining.length - 1 : nextIndex
+   };
+  } else {
+   delete saved.practice;
+  }
+  changed = true;
+ }
+ if (saved.exam && !saved.exam.round.every(stillInBank)) {
+  delete saved.exam;
+  changed = true;
+ }
+ if (changed) persistProgress();
 }
 function saveProgress(){
  if(!round.length||at>=round.length||showingHistory)return;
@@ -255,7 +285,7 @@ $('removeSelectedPdfs').onclick = () => {
  const remaining = bank.filter(question => !questionSources(question).some(name => names.has(name)));
  const count = bank.length - remaining.length;
  if (!count || !confirm('¿Quitar del banco las preguntas de estos PDFs?\n\n' + [...names].join('\n') +
-  '\n\nPreguntas que se quitarán: ' + count + '. Se conservarán el historial y las sesiones pendientes.')) return;
+  '\n\nPreguntas que se quitarán: ' + count + '. Se conservará el historial. El estudio pendiente se ajustará y los exámenes pendientes que incluyan estos PDFs se descartarán.')) return;
  try {
   localStorage.setItem(key, JSON.stringify(remaining));
  } catch {
@@ -263,6 +293,7 @@ $('removeSelectedPdfs').onclick = () => {
   return;
  }
  bank = remaining;
+ reconcileSavedSessions();
  $('removePdfs').open = false;
  report('PDFs eliminados del banco: ' + [...names].join(', ') + '.', false);
  renderSubjects();
